@@ -25,6 +25,6 @@ window.IAG_CONFIG = {
 // Solange die Felder leer sind, werden die Links nicht angezeigt.
 // =====================================================================
 window.IAG_RECHTLICHES = {
-  impressum: "",
-  datenschutz: ""
+  impressum: "https://walterknollschulverbund.de/impressum/",
+  datenschutz: "https://walterknollschulverbund.de/datenschutz/"
 };
