@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f5">
+  <meta name="robots" content="noindex">
+  <title>Verwaltung · Innovativ AG</title>
+  <link rel="icon" href="images/Logo%202.jpg">
+  <link rel="stylesheet" href="assets/iag.css">
+  <style>
+    main { padding-block: 26px 10px; }
+    .login { max-width: 440px; margin: 30px auto; display: grid; gap: 12px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin: 14px 0; }
+    .tabs button { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #3c4445; font-weight: 750; cursor: pointer; }
+    .tabs button[aria-selected="true"] { border-color: var(--teal); background: var(--teal); color: #fff; }
+    .panel:not(.aktiv) { display: none; }
+    .panel { display: grid; gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; }
+    td .row { gap: 6px; }
+    tr.archiv td { color: var(--muted); }
+    .logo-vorschau { display: grid; grid-template-columns: 160px 1fr; gap: 18px; align-items: center; }
+    .logo-vorschau img { width: 160px; height: 160px; object-fit: contain; border: 1px dashed #cbd2d2; border-radius: 16px; background: #fff; padding: 8px; }
+    @media (max-width: 760px) {
+      .logo-vorschau { grid-template-columns: 1fr; justify-items: start; }
+      table, thead, tbody, tr, td { display: block; }
+      thead { display: none; }
+      tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      td { padding: 3px 0; border: 0; }
+      td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .8rem; font-weight: 750; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img data-iag-logo src="images/Logo%202.jpg" alt=""><span data-iag-name>Innovativ AG</span></a>
+      <nav class="nav" aria-label="Hauptmenü">
+        <a href="index.html">Start</a>
+        <a href="projekte.html">Projekte</a>
+        <a href="bestellung.html">Bestellung</a>
+        <a href="verwaltung.html" aria-current="page">Verwaltung</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="v-login" hidden>
+      <form class="card login" id="login-form">
+        <p class="eyebrow">Nur für Lehrkräfte</p>
+        <h1 style="font-size:2rem">Verwaltung</h1>
+        <div class="field"><label for="l-user">Benutzername</label><input id="l-user" autocomplete="username" autocapitalize="none" required></div>
+        <div class="field"><label for="l-pw">Passwort</label><input id="l-pw" type="password" autocomplete="current-password" required></div>
+        <button class="button" type="submit">Anmelden</button>
+        <p class="status-msg error" id="login-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="v-admin" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div><p class="eyebrow">Verwaltung</p><h1 style="font-size:clamp(2rem,5vw,2.8rem)">Hallo <span id="ich"></span></h1></div>
+        <div class="row"><a class="button secondary small" href="projekte.html">Zum Projektbereich</a><button class="button ghost small" type="button" id="abmelden">Abmelden</button></div>
+      </div>
+      <div class="tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-tab="projekte" aria-selected="true">Projekte</button>
+        <button type="button" role="tab" data-tab="startseite" aria-selected="false">Startseite &amp; Logo</button>
+        <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort</button>
+        <button type="button" role="tab" data-tab="lehrkraefte" aria-selected="false">Lehrkräfte</button>
+        <button type="button" role="tab" data-tab="hilfe" aria-selected="false">Hilfe</button>
+      </div>
+      <p class="status-msg" id="msg" role="status" aria-live="polite"></p>
+
+      <!-- Projekte -->
+      <div class="panel aktiv card" id="panel-projekte">
+        <h2>Alle Projekte</h2>
+        <p class="muted small">„Startseite“ zeigt Titel, Bereich, Kurzbeschreibung und Titelbild öffentlich auf der Hauptseite – ohne Namen. „Archivieren“ legt fertige Projekte ab: Schüler sehen sie dann nicht mehr, Lehrkräfte schon.</p>
+        <div class="row"><label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="zeige-archiv" checked> Archivierte anzeigen</label></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Projekt</th><th>Stand</th><th>Team</th><th>Geändert</th><th>Aktionen</th></tr></thead>
+          <tbody id="p-tabelle"></tbody>
+        </table></div>
+      </div>
+
+      <!-- Startseite -->
+      <form class="panel card" id="panel-startseite">
+        <h2>Logo</h2>
+        <div class="logo-vorschau">
+          <img id="logo-img" src="images/Logo%202.jpg" alt="Aktuelles Logo">
+          <div class="field">
+            <label for="logo-datei">Neues Logo hochladen</label>
+            <input id="logo-datei" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+            <span class="help">PNG mit transparentem Hintergrund ist ideal. Das Bild wird automatisch auf max. 600 px verkleinert. Es erscheint oben links auf allen Seiten und groß auf der Startseite.</span>
+            <div class="row"><button class="button ghost small" type="button" id="logo-standard">Standardlogo verwenden</button></div>
+          </div>
+        </div>
+        <h2 style="margin-top:12px">Texte der Startseite</h2>
+        <p class="help">Leere Felder: Die Startseite zeigt einen Standardtext bzw. blendet den Bereich aus. Keine Schülernamen eintragen – diese Seite ist öffentlich.</p>
+        <div class="grid-2">
+          <div class="field"><label for="s-ag_name">Name der AG</label><input id="s-ag_name" data-s="ag_name" maxlength="80" placeholder="Innovativ AG"></div>
+          <div class="field"><label for="s-slogan">Leitsatz</label><input id="s-slogan" data-s="slogan" maxlength="120" placeholder="Ideen, die man anfassen kann."></div>
+          <div class="field full"><label for="s-einleitung">Einleitung (oben)</label><textarea id="s-einleitung" data-s="einleitung" maxlength="1000"></textarea></div>
+          <div class="field full"><label for="s-ueber_uns">Über uns</label><textarea id="s-ueber_uns" data-s="ueber_uns" maxlength="3000"></textarea></div>
+          <div class="field"><label for="s-aktuelles">Aktuelles</label><textarea id="s-aktuelles" data-s="aktuelles" maxlength="3000" placeholder="z. B. Unser Stand auf dem Weihnachtsmarkt …"></textarea></div>
+          <div class="field"><label for="s-termine">Termine</label><textarea id="s-termine" data-s="termine" maxlength="2000" placeholder="z. B. Dienstag, 7. und 8. Stunde, Raum …"></textarea></div>
+          <div class="field full"><label for="s-kontakt">Kontakt</label><textarea id="s-kontakt" data-s="kontakt" maxlength="1000" placeholder="z. B. Ansprechperson und dienstliche E-Mail"></textarea></div>
+        </div>
+        <div class="row"><button class="button" type="submit">Texte speichern</button><a class="button ghost" href="index.html" target="_blank" rel="noopener">Startseite ansehen</a></div>
+      </form>
+
+      <!-- AG-Passwort -->
+      <form class="panel card" id="panel-zugaenge">
+        <h2>AG-Passwort</h2>
+        <p class="muted">Mit diesem gemeinsamen Passwort kommen Schüler in den Projektbereich. Zusätzlich hat jedes Projekt ein eigenes Projektpasswort.</p>
+        <div class="note">Nach dem Ändern werden alle Schüler abgemeldet und brauchen das neue Passwort. Tipp: zum Schuljahresbeginn wechseln.</div>
+        <div class="grid-2">
+          <div class="field"><label for="ag1">Neues AG-Passwort</label><input id="ag1" type="password" autocomplete="new-password" minlength="4" required></div>
+          <div class="field"><label for="ag2">Wiederholen</label><input id="ag2" type="password" autocomplete="new-password" minlength="4" required></div>
+        </div>
+        <div class="row"><button class="button" type="submit">AG-Passwort ändern</button></div>
+      </form>
+
+      <!-- Lehrkräfte -->
+      <div class="panel card" id="panel-lehrkraefte">
+        <h2>Lehrkräfte mit Verwaltungszugang</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Benutzername</th><th>Aktionen</th></tr></thead><tbody id="lk-tabelle"></tbody></table></div>
+        <form id="lk-form" style="display:grid;gap:12px">
+          <h3 style="margin-top:8px">Lehrkraft hinzufügen</h3>
+          <div class="grid-3">
+            <div class="field"><label for="lk-name">Name</label><input id="lk-name" required maxlength="80" placeholder="z. B. Frau Muster"></div>
+            <div class="field"><label for="lk-user">Benutzername</label><input id="lk-user" required minlength="3" maxlength="40" autocapitalize="none"></div>
+            <div class="field"><label for="lk-pw">Startpasswort</label><input id="lk-pw" type="password" autocomplete="new-password" minlength="8" required></div>
+          </div>
+          <div class="row"><button class="button secondary" type="submit">Hinzufügen</button></div>
+        </form>
+      </div>
+
+      <!-- Hilfe -->
+      <div class="panel card" id="panel-hilfe">
+        <h2>Hilfe &amp; FAQ</h2>
+        <div class="muted">
+          <p><strong>Wie kommen Schüler in den Projektbereich?</strong> Sie öffnen „Projekte“ und geben das AG-Passwort ein. Danach sehen sie die Liste (nicht archivierte Projekte). Zum Öffnen eines Projekts brauchen sie zusätzlich dessen Projektpasswort.</p>
+          <p><strong>Ein Team hat sein Projektpasswort vergessen.</strong> Unter „Projekte“ bei diesem Projekt „Passwort neu“ wählen und ein neues vergeben.</p>
+          <p><strong>Projekt fertig – wie ablegen?</strong> „Archivieren“. Das Projekt bleibt gespeichert und für Lehrkräfte sichtbar. Über „Öffnen“ → „Drucken / als PDF“ entsteht eine Projektmappe.</p>
+          <p><strong>Projekt auf der Startseite zeigen?</strong> „Startseite an“. Öffentlich sichtbar sind dann nur Titel, Bereich, Kurzbeschreibung und das Titelbild – keine Namen, kein Logbuch. Bitte vorher prüfen, dass auf dem Titelbild keine Personen ohne Einwilligung zu sehen sind.</p>
+          <p><strong>Wo liegen die Daten?</strong> In der Supabase-Datenbank, die bei der Einrichtung angelegt wurde (Region Frankfurt). Passwörter werden nur verschlüsselt (als Hash) gespeichert.</p>
+          <p><strong>Wie lange bleibt man angemeldet?</strong> Lehrkräfte 8 Stunden, Schüler 12 Stunden – oder bis der Browser-Tab geschlossen wird.</p>
+          <p><strong>Zu viele falsche Passwörter?</strong> Nach mehreren Fehlversuchen wird die Anmeldung für 15 Minuten gesperrt (AG-Passwort: 30 Versuche, Projekt bzw. Lehrkraft: 10 Versuche).</p>
+          <p><strong>Und das Bestellformular?</strong> Es ist unverändert unter „Bestellung“ erreichbar und öffnet wie bisher eine vorbereitete E-Mail.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="d-pw" aria-labelledby="d-pw-t">
+    <form method="dialog" id="pw-form">
+      <h2 id="d-pw-t">Neues Passwort</h2>
+      <p class="muted" id="pw-fuer"></p>
+      <div class="field"><label for="pw-neu">Neues Passwort</label><input id="pw-neu" type="password" autocomplete="new-password" required></div>
+      <p class="help" id="pw-help"></p>
+      <p class="status-msg error" id="pw-msg" role="alert"></p>
+      <div class="row"><button class="button" value="ok">Speichern</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/iag.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const { api, sitzung, esc, datum, statusName } = IAG;
+    const $ = s => document.querySelector(s);
+    let projekte = [], einstellungen = {};
+    const token = () => (sitzung.get() || {}).token;
+
+    function meldung(text, ok) { const m = $("#msg"); m.textContent = text; m.className = "status-msg " + (ok ? "ok" : "error"); if (ok) setTimeout(() => { if (m.textContent === text) m.textContent = ""; }, 4000); }
+    function fehler(e) {
+      if (e.code === "NICHT_ANGEMELDET") { sitzung.clear(); $("#login-msg").textContent = e.message; ansicht(false); return; }
+      meldung(e.message, false);
+    }
+    function ansicht(admin) { $("#v-login").hidden = admin; $("#v-admin").hidden = !admin; }
+
+    $("#login-form").addEventListener("submit", async ev => {
+      ev.preventDefault(); $("#login-msg").textContent = "";
+      try {
+        const r = await api("iag_lehrkraft_anmelden", { p_benutzername: $("#l-user").value, p_passwort: $("#l-pw").value });
+        sitzung.set({ token: r.token, rolle: "lehrkraft", name: r.name });
+        $("#l-pw").value = "";
+        start();
+      } catch (e) { $("#login-msg").textContent = e.message; }
+    });
+    $("#abmelden").addEventListener("click", async () => {
+      try { await api("iag_abmelden", { p_token: token() }); } catch (e) {}
+      sitzung.clear(); ansicht(false);
+    });
+
+    $("#tabs").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-tab]"); if (!b) return;
+      document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("aktiv", p.id === "panel-" + b.dataset.tab));
+      $("#msg").textContent = "";
+      if (b.dataset.tab === "lehrkraefte") lehrkraefteLaden();
+    });
+
+    // ---------- Projekte ----------
+    async function projekteLaden() {
+      projekte = await api("iag_projekte_liste", { p_token: token() });
+      tabelle();
+    }
+    function tabelle() {
+      const mitArchiv = $("#zeige-archiv").checked;
+      const l = projekte.filter(p => mitArchiv || !p.archiviert);
+      $("#p-tabelle").innerHTML = l.length ? l.map(p => `
+        <tr class="${p.archiviert ? "archiv" : ""}">
+          <td><strong>${esc(p.titel)}</strong><br><span class="small muted">${esc(p.bereich)}${p.betreuung ? " · " + esc(p.betreuung) : ""}</span></td>
+          <td data-l="Stand"><span class="badge ${p.archiviert ? "archiv" : esc(p.status)}">${p.archiviert ? "Archiviert" : esc(statusName(p.status))}</span>${p.oeffentlich ? ' <span class="badge">🌐 Startseite</span>' : ""}</td>
+          <td data-l="Team">${p.team_anzahl}</td>
+          <td data-l="Geändert">${esc(datum(p.geaendert))}</td>
+          <td><div class="row">
+            <a class="button secondary small" href="projekte.html#p=${esc(p.id)}">Öffnen</a>
+            <button class="button ghost small" data-a="oeffentlich" data-id="${esc(p.id)}">${p.oeffentlich ? "Startseite aus" : "Startseite an"}</button>
+            <button class="button ghost small" data-a="archiv" data-id="${esc(p.id)}">${p.archiviert ? "Wiederherstellen" : "Archivieren"}</button>
+            <button class="button ghost small" data-a="pw" data-id="${esc(p.id)}">Passwort neu</button>
+            <button class="button danger small" data-a="loeschen" data-id="${esc(p.id)}">Löschen</button>
+          </div></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="muted">Noch keine Projekte.</td></tr>`;
+    }
+    $("#zeige-archiv").addEventListener("change", tabelle);
+
+    let pwAktion = null;
+    $("#p-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-a]"); if (!b) return;
+      const p = projekte.find(x => x.id === b.dataset.id);
+      try {
+        if (b.dataset.a === "oeffentlich") {
+          await api("iag_v_projekt_setzen", { p_token: token(), p_projekt: p.id, p_archiviert: null, p_oeffentlich: !p.oeffentlich });
+          meldung(p.oeffentlich ? "Projekt wird nicht mehr auf der Startseite gezeigt." : "Projekt erscheint jetzt auf der Startseite (ohne Namen).", true);
+        } else if (b.dataset.a === "archiv") {
+          await api("iag_v_projekt_setzen", { p_token: token(), p_projekt: p.id, p_archiviert: !p.archiviert, p_oeffentlich: null });
+          meldung(p.archiviert ? "Projekt wiederhergestellt." : "Projekt archiviert.", true);
+        } else if (b.dataset.a === "pw") {
+          pwAktion = { art: "projekt", id: p.id };
+          $("#pw-form").reset(); $("#pw-msg").textContent = "";
+          $("#pw-fuer").textContent = "Projekt: " + p.titel; $("#pw-help").textContent = "Mindestens 4 Zeichen. Teilt es danach dem Team mit.";
+          $("#pw-neu").minLength = 4; $("#d-pw").showModal(); return;
+        } else if (b.dataset.a === "loeschen") {
+          const t = prompt(`Projekt „${p.titel}“ mit allen Fotos ENDGÜLTIG löschen?\nDas kann nicht rückgängig gemacht werden. Tipp: Archivieren reicht meistens.\n\nZum Bestätigen LÖSCHEN eintippen:`);
+          if (t !== "LÖSCHEN") { if (t !== null) meldung("Nicht gelöscht – Bestätigung stimmte nicht.", false); return; }
+          await api("iag_v_projekt_loeschen", { p_token: token(), p_projekt: p.id });
+          meldung("Projekt gelöscht.", true);
+        }
+        await projekteLaden();
+      } catch (e) { fehler(e); }
+    });
+
+    $("#pw-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      try {
+        if (pwAktion.art === "projekt") await api("iag_v_projekt_passwort", { p_token: token(), p_projekt: pwAktion.id, p_neu: $("#pw-neu").value });
+        else await api("iag_v_lehrkraft_passwort", { p_token: token(), p_id: pwAktion.id, p_neu: $("#pw-neu").value });
+        $("#d-pw").close(); meldung("Passwort geändert.", true);
+      } catch (e) { $("#pw-msg").textContent = e.message; if (e.code === "NICHT_ANGEMELDET") { $("#d-pw").close(); fehler(e); } }
+    });
+
+    // ---------- Startseite & Logo ----------
+    function einstellungenFuellen() {
+      document.querySelectorAll("[data-s]").forEach(i => { i.value = einstellungen[i.dataset.s] || ""; });
+      $("#logo-img").src = einstellungen.logo || "images/Logo%202.jpg";
+    }
+    $("#panel-startseite").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const werte = {};
+      document.querySelectorAll("[data-s]").forEach(i => { werte[i.dataset.s] = i.value.trim(); });
+      try { await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: werte }); Object.assign(einstellungen, werte); meldung("Startseite gespeichert.", true); }
+      catch (e) { fehler(e); }
+    });
+    $("#logo-datei").addEventListener("change", async ev => {
+      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      try {
+        meldung("Logo wird vorbereitet …", true);
+        const data = await IAG.logoVorbereiten(f);
+        await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: { logo: data } });
+        einstellungen.logo = data;
+        $("#logo-img").src = data;
+        document.querySelectorAll("[data-iag-logo]").forEach(i => { i.src = data; });
+        meldung("Neues Logo gespeichert.", true);
+      } catch (e) { fehler(e); }
+    });
+    $("#logo-standard").addEventListener("click", async () => {
+      if (!confirm("Wieder das Standardlogo (Zahnrad) verwenden?")) return;
+      try {
+        await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: { logo: "" } });
+        einstellungen.logo = ""; $("#logo-img").src = "images/Logo%202.jpg";
+        document.querySelectorAll("[data-iag-logo]").forEach(i => { i.src = "images/Logo%202.jpg"; });
+        meldung("Standardlogo wird verwendet.", true);
+      } catch (e) { fehler(e); }
+    });
+
+    // ---------- AG-Passwort ----------
+    $("#panel-zugaenge").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      if ($("#ag1").value !== $("#ag2").value) { meldung("Die Passwörter stimmen nicht überein.", false); return; }
+      try { await api("iag_v_ag_passwort_setzen", { p_token: token(), p_neu: $("#ag1").value }); ev.target.reset(); meldung("AG-Passwort geändert. Alle Schüler wurden abgemeldet.", true); }
+      catch (e) { fehler(e); }
+    });
+
+    // ---------- Lehrkräfte ----------
+    async function lehrkraefteLaden() {
+      try {
+        const l = await api("iag_v_lehrkraefte", { p_token: token() });
+        $("#lk-tabelle").innerHTML = l.map(x => `<tr><td>${esc(x.name)}${x.ich ? ' <span class="badge">du</span>' : ""}</td><td data-l="Benutzername">${esc(x.benutzername)}</td>
+          <td><div class="row"><button class="button ghost small" data-lk="pw" data-id="${esc(x.id)}" data-name="${esc(x.name)}">Passwort ändern</button>
+          ${x.ich ? "" : `<button class="button danger small" data-lk="weg" data-id="${esc(x.id)}" data-name="${esc(x.name)}">Entfernen</button>`}</div></td></tr>`).join("");
+      } catch (e) { fehler(e); }
+    }
+    $("#lk-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-lk]"); if (!b) return;
+      if (b.dataset.lk === "pw") {
+        pwAktion = { art: "lehrkraft", id: b.dataset.id };
+        $("#pw-form").reset(); $("#pw-msg").textContent = "";
+        $("#pw-fuer").textContent = "Lehrkraft: " + b.dataset.name; $("#pw-help").textContent = "Mindestens 8 Zeichen.";
+        $("#pw-neu").minLength = 8; $("#d-pw").showModal();
+      } else if (confirm(`${b.dataset.name} den Verwaltungszugang entziehen?`)) {
+        try { await api("iag_v_lehrkraft_entfernen", { p_token: token(), p_id: b.dataset.id }); meldung("Zugang entfernt.", true); lehrkraefteLaden(); }
+        catch (e) { fehler(e); }
+      }
+    });
+    $("#lk-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try {
+        await api("iag_v_lehrkraft_anlegen", { p_token: token(), p_name: $("#lk-name").value, p_benutzername: $("#lk-user").value, p_passwort: $("#lk-pw").value });
+        ev.target.reset(); meldung("Lehrkraft hinzugefügt. Bitte Benutzername und Startpasswort persönlich weitergeben.", true); lehrkraefteLaden();
+      } catch (e) { fehler(e); }
+    });
+
+    // ---------- Start ----------
+    async function start() {
+      const s = sitzung.get();
+      if (!s || s.rolle !== "lehrkraft") { ansicht(false); return; }
+      try {
+        const info = await api("iag_sitzung", { p_token: s.token });
+        if (info.rolle !== "lehrkraft") throw Object.assign(new Error(IAG.FEHLER.NICHT_ANGEMELDET), { code: "NICHT_ANGEMELDET" });
+        $("#ich").textContent = info.name || "";
+        ansicht(true);
+        const d = await IAG.oeffentlich(true);
+        einstellungen = Object.assign({}, d.einstellungen || {});
+        einstellungenFuellen();
+        await projekteLaden();
+      } catch (e) { fehler(e); }
+    }
+    IAG.brandingAnwenden();
+    start();
+  })();
+  </script>
+</body>
+</html>
