@@ -332,6 +332,19 @@
     };
   })();
 
+  // Impressum/Datenschutz-Links aus config.js einsetzen (nur wenn eingetragen)
+  function rechtlichesAnwenden() {
+    const R = window.IAG_RECHTLICHES || {};
+    let gesetzt = false;
+    document.querySelectorAll("[data-link]").forEach(a => {
+      const u = sichereUrl(R[a.dataset.link]);
+      if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; gesetzt = true; } else { a.remove(); }
+    });
+    document.querySelectorAll(".rechtliches").forEach(el => { el.hidden = !gesetzt; });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rechtlichesAnwenden);
+  else rechtlichesAnwenden();
+
   window.IAG = { DEMO, api, sitzung, zugaenge, esc, sichereUrl, datum, uid, STATUS, BEREICHE, statusName,
     bildVerkleinern, logoVorbereiten, oeffentlich, brandingAnwenden, FEHLER };
 })();

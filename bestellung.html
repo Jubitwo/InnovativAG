@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f5">
-  <title>Wunschzettel &amp; Bestellung · innovativ AG</title>
+  <title>Wunschzettel &amp; Bestellung · Innovativ AG</title>
+  <link rel="stylesheet" href="assets/iag.css">
   <style>
     :root {
       color-scheme: light;
@@ -135,16 +136,39 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
+    /* Vereinfachter Aufbau: gemeinsames Menü und Schritte */
+    .site-header .brand img { width: 50px; height: 50px; }
+    .site-header .school-logo { width: auto; height: 80px; max-height: none; }
+    @media (max-width: 640px) { .site-header .school-logo { height: 56px; } .site-header .brand img { width: 40px; height: 40px; } }
+    .hero { padding-block: 26px 30px; }
+    .hero .top-note { color: var(--muted); font-size: .9rem; font-style: italic; text-align: left; margin: 0; }
+    .form-section { padding-top: 10px; }
+    .schritt { display: grid; gap: 14px; padding: clamp(16px, 3vw, 22px); border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+    .schritt + .schritt { margin-top: 16px; }
+    .schritt-titel { display: flex; align-items: center; gap: 12px; margin: 0; font-size: clamp(1.15rem, 3vw, 1.4rem); letter-spacing: -.03em; }
+    .schritt-titel .nr { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 1rem; font-weight: 850; }
+    .kind-hint { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfb; }
+    .kind-hint.calculator-note { border-color: #e7b98f; border-left: 5px solid var(--orange); background: var(--yellow-soft); }
+    .kind-hint strong { display: block; margin-bottom: 4px; }
+    .kind-hint p { margin: 0; color: var(--muted); font-size: .88rem; }
+    .abschluss { display: grid; gap: 14px; margin-top: 16px; }
+    .form-card > .steps { margin-top: 20px; }
+    .form-card { box-shadow: none; border: 0; padding: 0; background: transparent; }
   </style>
+  <link rel="icon" href="images/Logo%202.jpg">
 </head>
 <body>
-  <p class="wrap back-link"><a href="index.html">← Zurück zur Startseite</a></p>
-  <header class="wrap topbar">
-    <a class="brand" href="index.html" aria-label="Zur Startseite der Innovativ AG">
-      <img src="images/Logo%202.jpg" alt="Logo der innovativ AG">
-    </a>
-    <span class="top-note">Gute Ideen? Wir gravieren sie. Naja – manche davon.</span>
-    <img class="school-logo" src="images/Logo%201.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img data-iag-logo src="images/Logo%202.jpg" alt=""><span data-iag-name>Innovativ AG</span></a>
+      <nav class="nav" aria-label="Hauptmenü">
+        <a href="index.html">Start</a>
+        <a href="projekte.html">Projekte</a>
+        <a class="nav-cta" href="bestellung.html" aria-current="page">Bestellen</a>
+        <a href="verwaltung.html">Verwaltung</a>
+      </nav>
+      <img class="school-logo" src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+    </div>
   </header>
 
   <main>
@@ -153,11 +177,7 @@
         <p class="eyebrow">Schulbedarf · Gravur · gute Einfälle</p>
         <h1 id="hero-title">Dein Wunsch.<br><span>Unser Auftrag.</span></h1>
         <p class="hero-copy">Du brauchst im Schuljahr einen neuen Taschenrechner? Eure Klasse wünscht sich etwas Besonderes? Oder hast du eine Idee, die den Schulalltag schlauer, praktischer oder einfach schöner macht? Erzähl's uns hier.</p>
-        <div class="steps" aria-label="So funktioniert es">
-          <span class="step">1. Wunsch eintragen</span>
-          <span class="step">2. E-Mail-Entwurf öffnen</span>
-          <span class="step">3. Prüfen &amp; absenden</span>
-        </div>
+        <p class="top-note">Gute Ideen? Wir gravieren sie. Naja – manche davon.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <svg viewBox="0 0 360 230" role="img" aria-label="Illustration eines 3D-Druckers und eines Gravurlasers">
@@ -187,23 +207,84 @@
 
     <section class="form-section" aria-labelledby="form-title">
       <div class="wrap">
-        <div class="info-panel" aria-label="Informationen zu Taschenrechnern und Angeboten">
-          <article class="info-card calculator-note">
-            <strong>📟 Taschenrechner im laufenden Schuljahr?</strong>
-            <p>Kein Problem: Trag ein, welches Modell oder welche Art von Rechner du brauchst. Falls du es nicht weißt, beschreib einfach, wofür du ihn benötigst.</p>
-          </article>
-          <article class="info-card">
-            <strong>💡 Noch eine Idee im Kopf?</strong>
-            <p>Die innovativ AG freut sich über Vorschläge für Schülerinnen, Schüler, Lehrkräfte und ganze Klassen. Gute Ideen dürfen ruhig größer sein als ein Taschenrechner.</p>
-          </article>
-        </div>
-
         <form class="form-card" id="request-form">
           <p class="eyebrow">Der digitale Wunschzettel</p>
           <h2 id="form-title">Was dürfen wir für dich tun?</h2>
           <p class="intro">Füll nur die Felder aus, die für deinen Wunsch wichtig sind. Pflichtangaben sind mit * markiert. Vor dem Versand kannst du die vorbereitete E-Mail prüfen.</p>
 
-          <div class="form-grid">
+          <div class="schritt">
+            <h3 class="schritt-titel"><span class="nr">1</span> Worum geht's?</h3>
+            <div class="form-grid">
+            <fieldset class="field full">
+              <legend class="sr-only">Worum geht's? Wähle alles Passende aus. *</legend>
+              <p class="help" style="margin:0 0 8px">Wähle alles Passende aus. *</p>
+              <div class="choice-grid">
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Taschenrechner">
+                  <span class="choice-copy"><strong>Taschenrechner</strong><small>Ich brauche einen während des Schuljahres.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Gravur">
+                  <span class="choice-copy"><strong>Gravur</strong><small>Name, Initialen oder eine andere zulässige Beschriftung.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Angebot für Lehrkräfte">
+                  <span class="choice-copy"><strong>Angebot für Lehrkräfte</strong><small>Material, Unterrichtsidee oder praktischer Bedarf.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Angebot für Klasse oder Gruppe">
+                  <span class="choice-copy"><strong>Angebot für Klasse / Gruppe</strong><small>Ein gemeinsamer Wunsch oder eine Sammelanfrage.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Eigene Idee">
+                  <span class="choice-copy"><strong>Eigene Idee</strong><small>Etwas, das es an unserer Schule noch geben sollte.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="checkbox" name="request-kind" value="Sonstige Anfrage">
+                  <span class="choice-copy"><strong>Etwas anderes</strong><small>Wir sind neugierig – erzähl uns davon.</small></span>
+                </label>
+              </div>
+              <div class="kind-hint calculator-note" id="hint-calculator" hidden>
+                <strong>📟 Taschenrechner im laufenden Schuljahr?</strong>
+                <p>Kein Problem: Trag ein, welches Modell oder welche Art von Rechner du brauchst. Falls du es nicht weißt, beschreib einfach, wofür du ihn benötigst.</p>
+              </div>
+              <div class="kind-hint" id="hint-idea" hidden>
+                <strong>💡 Noch eine Idee im Kopf?</strong>
+                <p>Die Innovativ AG freut sich über Vorschläge für Schülerinnen, Schüler, Lehrkräfte und ganze Klassen. Gute Ideen dürfen ruhig größer sein als ein Taschenrechner.</p>
+              </div>
+              <span class="help" id="request-kind-help">Bitte mindestens eine Möglichkeit auswählen.</span>
+            </fieldset>
+            </div>
+          </div>
+
+          <div class="schritt">
+            <h3 class="schritt-titel"><span class="nr">2</span> Was genau brauchst du?</h3>
+            <div class="form-grid">
+            <div class="field full">
+              <label for="details">Dein Wunsch / deine Bestellung im Detail *</label>
+              <textarea id="details" name="details" maxlength="2000" placeholder="Was genau brauchst du? Gibt es ein bestimmtes Modell, einen Anlass oder weitere wichtige Infos?"></textarea>
+            </div>
+
+            <div class="field full" id="engraving-field" hidden>
+              <label for="engraving">Wunschtext für eine Gravur <span class="optional">(optional)</span></label>
+              <input id="engraving" name="engraving" type="text" maxlength="40" placeholder="Bitte keine sensiblen oder privaten Angaben eingravieren lassen.">
+              <span class="help">Gravurwünsche werden vor der Umsetzung geprüft. Keine beleidigenden, vertraulichen oder personenbezogenen Angaben anderer Personen eintragen.</span>
+            </div>
+
+            <div class="field">
+              <label for="quantity">Anzahl / gewünschte Menge <span class="optional">(falls relevant)</span></label>
+              <input id="quantity" name="quantity" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="Zum Beispiel 1">
+            </div>
+            <div class="field">
+              <label for="needed-by">Bis wann wird es ungefähr benötigt? <span class="optional">(optional)</span></label>
+              <input id="needed-by" name="needed-by" type="date">
+            </div>
+            </div>
+          </div>
+
+          <div class="schritt">
+            <h3 class="schritt-titel"><span class="nr">3</span> Wer bist du und wie erreichen wir dich?</h3>
+            <div class="form-grid">
             <div class="field">
               <label for="requester-type">Ich frage an als <span class="optional">(optional)</span></label>
               <select id="requester-type" name="requester-type">
@@ -282,61 +363,13 @@
               <input id="webuntis-name" name="webuntis-name" type="text" autocomplete="username" maxlength="100" placeholder="Name, unter dem du in WebUntis zu finden bist" disabled>
               <span class="help">Damit wir dich in unserer Schulsoftware finden können.</span>
             </div>
-
-            <fieldset class="field full">
-              <legend>Worum geht's? Wähle alles Passende aus. *</legend>
-              <div class="choice-grid">
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Taschenrechner">
-                  <span class="choice-copy"><strong>Taschenrechner</strong><small>Ich brauche einen während des Schuljahres.</small></span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Gravur">
-                  <span class="choice-copy"><strong>Gravur</strong><small>Name, Initialen oder eine andere zulässige Beschriftung.</small></span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Angebot für Lehrkräfte">
-                  <span class="choice-copy"><strong>Angebot für Lehrkräfte</strong><small>Material, Unterrichtsidee oder praktischer Bedarf.</small></span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Angebot für Klasse oder Gruppe">
-                  <span class="choice-copy"><strong>Angebot für Klasse / Gruppe</strong><small>Ein gemeinsamer Wunsch oder eine Sammelanfrage.</small></span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Eigene Idee">
-                  <span class="choice-copy"><strong>Eigene Idee</strong><small>Etwas, das es an unserer Schule noch geben sollte.</small></span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="request-kind" value="Sonstige Anfrage">
-                  <span class="choice-copy"><strong>Etwas anderes</strong><small>Wir sind neugierig – erzähl uns davon.</small></span>
-                </label>
-              </div>
-              <span class="help" id="request-kind-help">Bitte mindestens eine Möglichkeit auswählen.</span>
-            </fieldset>
-
-            <div class="field">
-              <label for="quantity">Anzahl / gewünschte Menge <span class="optional">(falls relevant)</span></label>
-              <input id="quantity" name="quantity" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="Zum Beispiel 1">
             </div>
-            <div class="field">
-              <label for="needed-by">Bis wann wird es ungefähr benötigt? <span class="optional">(optional)</span></label>
-              <input id="needed-by" name="needed-by" type="date">
-            </div>
+          </div>
 
-            <div class="field full">
-              <label for="engraving">Wunschtext für eine Gravur <span class="optional">(optional)</span></label>
-              <input id="engraving" name="engraving" type="text" maxlength="40" placeholder="Bitte keine sensiblen oder privaten Angaben eingravieren lassen.">
-              <span class="help">Gravurwünsche werden vor der Umsetzung geprüft. Keine beleidigenden, vertraulichen oder personenbezogenen Angaben anderer Personen eintragen.</span>
-            </div>
-
-            <div class="field full">
-              <label for="details">Dein Wunsch / deine Bestellung im Detail *</label>
-              <textarea id="details" name="details" maxlength="2000" placeholder="Was genau brauchst du? Gibt es ein bestimmtes Modell, einen Anlass oder weitere wichtige Infos?"></textarea>
-            </div>
-
+          <div class="abschluss form-grid">
             <label class="consent field full">
               <input id="privacy-consent" name="privacy-consent" type="checkbox" required>
-              <span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung dieser Anfrage an die innovativ AG übermittelt werden. Ich trage nur Informationen ein, die dafür notwendig sind. *</span>
+              <span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung dieser Anfrage an die Innovativ AG übermittelt werden. Ich trage nur Informationen ein, die dafür notwendig sind. *</span>
             </label>
 
             <div class="privacy-note field full">
@@ -344,6 +377,11 @@
             </div>
           </div>
 
+          <div class="steps" aria-label="So funktioniert es">
+            <span class="step">1. Wunsch eintragen</span>
+            <span class="step">2. E-Mail-Entwurf öffnen</span>
+            <span class="step">3. Prüfen &amp; absenden</span>
+          </div>
           <div class="submit-row">
             <button class="button" type="submit">Wunschzettel losschicken ✉</button>
             <span class="submit-note">Deine Anfrage ist noch keine Bestellung. Wir melden uns mit Infos zum Angebot und den nächsten Schritten.</span>
@@ -361,12 +399,11 @@
             <p class="status" id="copy-status" aria-live="polite"></p>
           </div>
         </form>
-
       </div>
     </section>
   </main>
 
-  <footer class="wrap">innovativ AG · Gemeinsam machen wir den Schulalltag ein Stück praktischer.</footer>
+  <footer class="wrap">Innovativ AG · Gemeinsam machen wir den Schulalltag ein Stück praktischer.<span class="rechtliches" hidden> · <a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span></footer>
 
   <script>
     const recipient = "bickel.julian@schulverbund-bad-saulgau.de";
@@ -425,7 +462,7 @@
     function buildEmailBody() {
       const selectedKinds = [...form.querySelectorAll('input[name="request-kind"]:checked')].map(input => input.value);
       const details = [
-        "Neue Anfrage an die innovativ AG",
+        "Neue Anfrage an die Innovativ AG",
         "",
         `Anfragende Person: ${fieldValue("full-name")}`,
         `Anfrage als: ${fieldValue("requester-type")}`,
@@ -467,7 +504,7 @@
         return;
       }
 
-      const subject = `Anfrage innovativ AG – ${fieldValue("requester-type")} – ${fieldValue("full-name")}`;
+      const subject = `Anfrage Innovativ AG – ${fieldValue("requester-type")} – ${fieldValue("full-name")}`;
       const body = buildEmailBody();
       const mailto = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
@@ -492,6 +529,29 @@
         document.querySelector("#copy-status").className = "status";
       }
     });
+  </script>
+  <script src="assets/config.js"></script>
+  <script src="assets/iag.js"></script>
+  <script>
+    // Logo aus der Verwaltung übernehmen (ohne Demo-Hinweis auf dieser öffentlichen Seite)
+    if (window.IAG && !IAG.DEMO) IAG.oeffentlich().then(d => {
+      const e = (d && d.einstellungen) || {};
+      if (e.logo) document.querySelectorAll("[data-iag-logo]").forEach(i => { i.src = e.logo; });
+      if (e.ag_name) document.querySelectorAll("[data-iag-name]").forEach(n => { n.textContent = e.ag_name; });
+    });
+    // Hinweise und Gravurfeld nur zeigen, wenn passend ausgewählt
+    (function () {
+      const kinds = document.querySelectorAll('input[name="request-kind"]');
+      const show = () => {
+        const sel = new Set([...kinds].filter(k => k.checked).map(k => k.value));
+        document.querySelector("#hint-calculator").hidden = !sel.has("Taschenrechner");
+        document.querySelector("#hint-idea").hidden = !sel.has("Eigene Idee");
+        const g = document.querySelector("#engraving");
+        document.querySelector("#engraving-field").hidden = !(sel.has("Gravur") || g.value.trim());
+      };
+      kinds.forEach(k => k.addEventListener("change", show));
+      show();
+    })();
   </script>
 </body>
 </html>

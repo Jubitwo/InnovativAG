@@ -9,6 +9,28 @@
   <link rel="icon" href="images/Logo%202.jpg">
   <link rel="stylesheet" href="assets/iag.css">
   <style>
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("images/schullogo-faehnchen.svg") right -6vw center / auto min(92vh, 900px) no-repeat; opacity: .09; }
+    @media (max-width: 720px) { body::before { background-position: right -18vw center; background-size: auto 70vh; opacity: .08; } }
+    .button.gross { min-height: 54px; padding: 0 26px; font-size: 1.08rem; box-shadow: 0 8px 22px rgb(168 77 8 / 28%); }
+    .bestell-band { display: grid; grid-template-columns: 1.25fr .75fr; gap: 26px; padding: clamp(22px, 4vw, 36px); border-radius: 24px; background: linear-gradient(135deg, #a84d08 0%, #df741c 100%); color: #fff; box-shadow: 0 18px 40px rgb(168 77 8 / 22%); }
+    .bestell-band h2 { color: #fff; }
+    .bestell-band p { color: #fff6ec; }
+    .bestell-liste { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .bestell-liste li { padding: 7px 12px; border-radius: 999px; background: rgb(255 255 255 / 18%); font-weight: 750; font-size: .9rem; }
+    .bestell-aktion { display: grid; gap: 14px; align-content: center; }
+    .bestell-schritte { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-weight: 750; }
+    .bestell-schritte span { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: #fff; color: var(--orange-dark); font-weight: 850; }
+    .button.weiss { background: #fff; color: var(--orange-dark); min-height: 52px; font-size: 1.05rem; }
+    .button.weiss:hover { background: #fff3e6; }
+    .karten-link { display: inline-block; margin-top: 10px; color: var(--orange-dark); font-weight: 800; font-size: .9rem; text-decoration: none; }
+    .karten-link:hover { text-decoration: underline; }
+    @media (max-width: 760px) { .bestell-band { grid-template-columns: 1fr; } .bestell-aktion .button { width: 100%; } }
+    .cta.einzeln { grid-template-columns: 1fr; }
+    .bestell-sticky { display: none; }
+    @media (max-width: 720px) {
+      .bestell-sticky:not([hidden]) { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: var(--orange-dark); color: #fff; font-weight: 850; font-size: 1.05rem; text-decoration: none; box-shadow: 0 10px 28px rgb(0 0 0 / 22%); }
+      body { padding-bottom: 76px; }
+    }
     .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 34px; align-items: center; padding-block: 44px 40px; }
     .hero-copy { max-width: 620px; color: var(--muted); font-size: 1.1rem; }
     .hero-logo { display: grid; place-items: center; padding: 28px; border: 1px solid #f0d3b8; border-radius: 30px; background: radial-gradient(circle at 50% 40%, #fff 0, #fff8ef 60%, #fdeedd 100%); }
@@ -52,10 +74,10 @@
       <nav class="nav" aria-label="Hauptmenü">
         <a href="index.html" aria-current="page">Start</a>
         <a href="projekte.html">Projekte</a>
-        <a href="bestellung.html">Bestellung</a>
+        <a class="nav-cta" href="bestellung.html">Bestellen</a>
         <a href="verwaltung.html">Verwaltung</a>
       </nav>
-      <img class="school-logo" src="images/Logo%201.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+      <img class="school-logo" src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
     </div>
   </header>
 
@@ -66,11 +88,39 @@
         <h1 id="titel"><span data-iag-name>Innovativ AG</span><br><span id="slogan" style="color:var(--ink)">Ideen, die man anfassen kann.</span></h1>
         <p class="hero-copy pre" id="einleitung">Wir planen, konstruieren und bauen – mit 3D-Drucker, Lasercutter, Drohne und Kamera. Aus einer Idee wird im Team ein fertiges Projekt.</p>
         <div class="row">
-          <a class="button" href="bestellung.html">Wunsch oder Auftrag senden</a>
+          <a class="button gross" href="bestellung.html">Jetzt bestellen →</a>
           <a class="button secondary" href="projekte.html">Zum Projektbereich</a>
         </div>
       </div>
       <div class="hero-logo"><img data-iag-logo src="images/Logo%202.jpg" alt="Logo der Innovativ AG"></div>
+    </section>
+
+
+    <section class="wrap" aria-labelledby="bestellen-titel">
+      <div class="bestell-band">
+        <div class="bestell-text">
+          <p class="eyebrow" style="color:#ffe3c7">Unsere Schülerfirma</p>
+          <h2 id="bestellen-titel">Hier kannst du bei uns bestellen</h2>
+          <p>Schülerinnen, Schüler, Lehrkräfte und Klassen können Aufträge an die Innovativ AG geben. Wunsch eintragen, absenden – wir melden uns mit Infos zum Angebot.</p>
+          <ul class="bestell-liste">
+            <li>✳️ Lasergravur</li>
+            <li>✂️ Lasercutting</li>
+            <li>🧊 3D-Druck</li>
+            <li>🖥️ 3D-Modellierung</li>
+            <li>🚁 Drohnenaufnahmen</li>
+            <li>📟 Taschenrechner</li>
+          </ul>
+        </div>
+        <div class="bestell-aktion">
+          <ol class="bestell-schritte">
+            <li><span>1</span> Wunsch eintragen</li>
+            <li><span>2</span> E-Mail absenden</li>
+            <li><span>3</span> Wir melden uns</li>
+          </ol>
+          <a class="button weiss" href="bestellung.html">Zum Bestellformular →</a>
+          <p class="small" style="margin:0;color:#ffe3c7">Kein Passwort nötig · Eine Anfrage ist noch keine verbindliche Bestellung.</p>
+        </div>
+      </div>
     </section>
 
     <section class="wrap block" id="aktuelles-block" hidden aria-labelledby="aktuelles-titel">
@@ -82,7 +132,7 @@
         </div>
         <div class="card" id="termine-karte" hidden>
           <p class="eyebrow">Termine</p>
-          <h2>Wann wir uns treffen</h2>
+          <h2>Unsere AG findet immer statt</h2>
           <p class="pre" id="termine"></p>
         </div>
       </div>
@@ -92,10 +142,10 @@
       <p class="eyebrow">Was wir machen</p>
       <h2 id="angebote-titel">Vier Werkstätten, viele Möglichkeiten</h2>
       <div class="angebote">
-        <article class="angebot"><div class="ico" aria-hidden="true">🧊</div><h3>3D-Druck &amp; Modellierung</h3><p>Bauteile am Computer entwerfen und Schicht für Schicht drucken.</p></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">✳️</div><h3>Lasercutting &amp; Gravur</h3><p>Holz und Acryl präzise schneiden, Namen und Logos gravieren.</p></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">🚁</div><h3>Drohnenflug</h3><p>Sicher fliegen lernen und Luftaufnahmen planen.</p></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">🎬</div><h3>Film &amp; Video</h3><p>Drehbuch schreiben, filmen, schneiden und präsentieren.</p></article>
+        <article class="angebot"><div class="ico" aria-hidden="true">🧊</div><h3>3D-Druck &amp; Modellierung</h3><p>Bauteile am Computer entwerfen und Schicht für Schicht drucken.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
+        <article class="angebot"><div class="ico" aria-hidden="true">✳️</div><h3>Lasercutting &amp; Gravur</h3><p>Holz und Acryl präzise schneiden, Namen und Logos gravieren.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
+        <article class="angebot"><div class="ico" aria-hidden="true">🚁</div><h3>Drohnenflug</h3><p>Sicher fliegen lernen und Luftaufnahmen planen.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
+        <article class="angebot"><div class="ico" aria-hidden="true">🎬</div><h3>Film &amp; Video</h3><p>Drehbuch schreiben, filmen, schneiden und präsentieren.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
       </div>
     </section>
 
@@ -118,13 +168,7 @@
 
     <section class="wrap block" aria-labelledby="mitmachen-titel">
       <h2 id="mitmachen-titel" class="sr-only">Mitmachen</h2>
-      <div class="cta">
-        <div class="card">
-          <p class="eyebrow">Für Schule &amp; Klassen</p>
-          <h3>Ihr braucht etwas? Wir fertigen es.</h3>
-          <p class="muted">Gravuren, Taschenrechner, Material für den Unterricht oder eine eigene Idee: Schickt uns euren Wunsch über das Bestellformular.</p>
-          <a class="button" href="bestellung.html">Zum Bestellformular</a>
-        </div>
+      <div class="cta einzeln">
         <div class="card">
           <p class="eyebrow">Für AG-Mitglieder</p>
           <h3>Projektbereich</h3>
@@ -150,10 +194,12 @@
     </section>
   </main>
 
+  <a class="bestell-sticky" id="bestell-sticky" href="bestellung.html" hidden>Jetzt bestellen →</a>
+
   <footer class="site-footer">
     <div class="wrap">
-      <img src="images/Logo%201.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
-      <span><a href="bestellung.html">Bestellung</a> · <a href="projekte.html">Projektbereich</a> · <a href="verwaltung.html">Für Lehrkräfte</a></span>
+      <img src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+      <span><a href="bestellung.html">Bestellen</a> · <a href="projekte.html">Projektbereich</a> · <a href="verwaltung.html">Für Lehrkräfte</a><span class="rechtliches" hidden> · <a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span></span>
     </div>
   </footer>
 
@@ -161,6 +207,18 @@
   <script src="assets/iag.js"></script>
   <script>
     (async () => {
+
+      // Bestell-Knopf auf dem Handy erst zeigen, wenn die oberen Bestell-Knöpfe aus dem Bild sind
+      const sticky = document.getElementById("bestell-sticky");
+      const ziele = [document.querySelector(".hero .button.gross"), document.querySelector(".bestell-band")].filter(Boolean);
+      const sichtbar = new Set();
+      if ("IntersectionObserver" in window && ziele.length) {
+        const io = new IntersectionObserver(eintraege => {
+          eintraege.forEach(e => e.isIntersecting ? sichtbar.add(e.target) : sichtbar.delete(e.target));
+          sticky.hidden = sichtbar.size > 0;
+        });
+        ziele.forEach(z => io.observe(z));
+      }
       const d = await IAG.brandingAnwenden();
       const e = d.einstellungen || {};
       const setzen = (id, wert) => { if (wert) document.getElementById(id).textContent = wert; };
