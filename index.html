@@ -22,7 +22,8 @@
     .hero h1 { margin-bottom: 18px; }
     .hero-copy { max-width: 560px; margin-bottom: 26px; color: var(--muted); font-size: 1.12rem; }
     .hero-logo { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
-    .button.haupt { min-height: 52px; padding: 0 30px; font-size: 1.05rem; }
+    .button.haupt { min-height: 58px; padding: 0 40px; border-radius: 14px; font-size: 1.15rem; letter-spacing: .01em; box-shadow: 0 10px 24px rgb(168 77 8 / 30%); }
+    .button.haupt:hover { box-shadow: 0 14px 30px rgb(168 77 8 / 36%); }
 
     /* 2 Angebot */
     .angebote { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -31,7 +32,7 @@
     .angebot h3 { margin: 4px 0 0; }
     .angebot p { margin: 0; color: var(--muted); font-size: .92rem; }
     .angebot-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-    .angebot-fuss p { margin: 0; color: var(--muted); }
+    .angebot-fuss p { margin: 0; color: var(--ink); font-size: 1.05rem; font-weight: 650; }
 
     /* 3 Über die AG */
     .ueber { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
@@ -113,8 +114,8 @@
         <article class="angebot"><svg aria-hidden="true"><use href="#ico-film"/></svg><h3>Film &amp; Video</h3><p>Drehbuch schreiben, filmen, schneiden und präsentieren.</p></article>
       </div>
       <div class="angebot-fuss">
-        <p>Auch Taschenrechner oder eigene Ideen sind möglich. Kein Passwort nötig.</p>
-        <a class="button" href="bestellung.html">Bestellen</a>
+        <p>Auch Taschenrechner oder eigene Ideen sind möglich.</p>
+        <a class="button haupt" href="bestellung.html">Bestellen</a>
       </div>
     </section>
 
