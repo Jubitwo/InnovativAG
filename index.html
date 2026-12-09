@@ -5,67 +5,75 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f5">
   <title>Innovativ AG · Walter Knoll Schulverbund</title>
-  <meta name="description" content="Die Innovativ AG: 3D-Druck, Lasercutting, Drohnenflug und Film – Projekte und Schülerfirma am Walter Knoll Schulverbund.">
+  <meta name="description" content="Die Innovativ AG am Walter Knoll Schulverbund: 3D-Druck, Lasercutting, Drohnenflug und Film. Schülerfirma – Aufträge per Bestellformular.">
   <link rel="icon" href="images/Logo%202.jpg">
   <link rel="stylesheet" href="assets/iag.css">
   <style>
+    /* Fähnchen des Schullogos, sehr zart im Hintergrund */
     body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("images/schullogo-faehnchen.svg") right -6vw center / auto min(92vh, 900px) no-repeat; opacity: .09; }
     @media (max-width: 720px) { body::before { background-position: right -18vw center; background-size: auto 70vh; opacity: .08; } }
-    .button.gross { min-height: 54px; padding: 0 26px; font-size: 1.08rem; box-shadow: 0 8px 22px rgb(168 77 8 / 28%); }
-    .bestell-band { display: grid; grid-template-columns: 1.25fr .75fr; gap: 26px; padding: clamp(22px, 4vw, 36px); border: 1px solid #f0d3b8; border-left: 6px solid var(--orange); border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 14px 36px rgb(35 49 44 / 8%); }
-    .bestell-band p:not(.eyebrow) { color: var(--muted); }
-    .bestell-liste { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-    .bestell-liste li { padding: 7px 12px; border-radius: 999px; background: #fff3e6; color: #6b3606; font-weight: 750; font-size: .9rem; }
-    .bestell-aktion { display: grid; gap: 14px; align-content: center; }
-    .bestell-schritte { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-weight: 750; }
-    .bestell-schritte span { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 850; }
-    .button.weiss { min-height: 52px; font-size: 1.05rem; box-shadow: 0 8px 22px rgb(168 77 8 / 24%); }
-    .karten-link { display: inline-block; margin-top: 10px; color: var(--orange-dark); font-weight: 800; font-size: .9rem; text-decoration: none; }
-    .karten-link:hover { text-decoration: underline; }
-    @media (max-width: 760px) { .bestell-band { grid-template-columns: 1fr; } .bestell-aktion .button { width: 100%; } }
-    .cta.einzeln { grid-template-columns: 1fr; }
-    .bestell-sticky { display: none; }
-    @media (max-width: 720px) {
-      .bestell-sticky:not([hidden]) { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: var(--orange-dark); color: #fff; font-weight: 850; font-size: 1.05rem; text-decoration: none; box-shadow: 0 10px 28px rgb(0 0 0 / 22%); }
-      body { padding-bottom: 76px; }
-    }
-    .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 34px; align-items: center; padding-block: 44px 40px; }
-    .hero-copy { max-width: 620px; color: var(--muted); font-size: 1.1rem; }
-    .hero-logo { display: grid; place-items: center; padding: 28px; border: 1px solid #f0d3b8; border-radius: 30px; background: radial-gradient(circle at 50% 40%, #fff 0, #fff8ef 60%, #fdeedd 100%); }
-    .hero-logo img { width: min(100%, 330px); aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
-    .hero .row { margin-top: 20px; }
-    section.block { padding-block: 34px; }
-    .angebote { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
-    .angebot { padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-    .angebot .ico { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 14px; background: #fde6d4; font-size: 1.5rem; }
-    .angebot p { margin: 0; color: var(--muted); font-size: .9rem; }
-    .ablauf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 18px; counter-reset: s; }
-    .ablauf li { position: relative; list-style: none; padding: 18px 18px 18px 18px; border-top: 4px solid var(--teal); background: #fff; }
-    .ablauf li + li { border-left: 1px solid var(--line); }
-    .ablauf li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 8px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 850; }
-    .ablauf p { margin: 0; color: var(--muted); font-size: .9rem; }
-    .ablauf { padding: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-    .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
+
+    main section { padding-block: 40px; }
+    .kopf-abschnitt { margin-bottom: 22px; max-width: 640px; }
+    .kopf-abschnitt h2 { margin-bottom: 6px; }
+
+    /* 1 Begrüßung */
+    .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 40px; align-items: center; padding-block: 56px 40px; }
+    .hero h1 { margin-bottom: 18px; }
+    .hero-copy { max-width: 560px; margin-bottom: 26px; color: var(--muted); font-size: 1.12rem; }
+    .hero-logo { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+    .button.haupt { min-height: 52px; padding: 0 30px; font-size: 1.05rem; }
+
+    /* 2 Angebot */
+    .angebote { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .angebot { display: grid; align-content: start; gap: 10px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+    .angebot svg { width: 34px; height: 34px; color: var(--teal); }
+    .angebot h3 { margin: 4px 0 0; }
+    .angebot p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .angebot-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+    .angebot-fuss p { margin: 0; color: var(--muted); }
+
+    /* 3 Über die AG */
+    .ueber { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+    .ueber .card { box-shadow: none; }
+    .ablauf-zeile { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+    .ablauf-zeile li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--teal-soft); color: #0f4a56; font-weight: 750; font-size: .9rem; }
+    .ablauf-zeile li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #fff; font-size: .8rem; }
+    .seitenspalte { display: grid; gap: 16px; }
+    .termin-zeit { display: block; margin-bottom: 8px; font-size: 1.15rem; }
+
+    /* 4 Projekte */
+    .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
     .galerie article { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-    .galerie .bild { aspect-ratio: 4 / 3; background: #fdeedd center / cover no-repeat; display: grid; place-items: center; font-size: 2.4rem; }
+    .galerie .bild { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--teal-soft) center / cover no-repeat; color: var(--teal); }
+    .galerie .bild svg { width: 48px; height: 48px; }
     .galerie .txt { padding: 14px 16px 16px; }
     .galerie .txt p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
-    .cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .cta .card { display: grid; gap: 8px; align-content: start; }
-    .cta .card .button { justify-self: start; margin-top: 6px; }
-    .info-spalten { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
-    @media (max-width: 900px) { .angebote { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ablauf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ablauf li:nth-child(3) { border-left: 0; } }
+
+    footer.site-footer .links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
+    @media (max-width: 900px) { .angebote { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 720px) {
-      .hero { grid-template-columns: 1fr; padding-top: 24px; gap: 18px; }
-      .hero-logo { order: -1; padding: 16px; }
-      .hero-logo img { width: 160px; }
-      .cta, .info-spalten { grid-template-columns: 1fr; }
-      .hero .row .button { flex: 1 1 100%; }
+      .hero { grid-template-columns: 1fr; gap: 10px; padding-top: 24px; }
+      .hero-logo { order: -1; width: 150px; }
+      .hero .button.haupt { width: 100%; }
+      .ueber { grid-template-columns: 1fr; }
+      .angebot-fuss .button { width: 100%; }
+      main section { padding-block: 28px; }
     }
-    @media (max-width: 460px) { .angebote, .ablauf { grid-template-columns: 1fr; } .ablauf li + li { border-left: 0; } }
+    @media (max-width: 460px) { .angebote { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
+  <!-- Einheitliche Strichsymbole (einmal definiert, mehrfach genutzt) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="ico-druck" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 27V6h22v21M5 11h22"/><path d="M16 11v5"/><path d="M13 16h6l-3 3z"/><path d="M11 27l5-3 5 3"/></symbol>
+    <symbol id="ico-laser" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4h8v7h-8z"/><path d="M16 11v9" stroke-dasharray="2 3"/><path d="M5 26h22"/><path d="M16 20l-4 6M16 20l4 6"/><path d="M22 17l3-2M10 17l-3-2"/></symbol>
+    <symbol id="ico-drohne" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="13" width="8" height="6" rx="2"/><path d="M12 15l-5-4M20 15l5-4M12 17l-5 4M20 17l5 4"/><path d="M3 10h8M21 10h8M3 22h8M21 22h8"/></symbol>
+    <symbol id="ico-film" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="18" height="14" rx="2"/><path d="M22 16l6-3v10l-6-3z"/><circle cx="9" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/></symbol>
+    <symbol id="ico-idee" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20a8 8 0 1 1 10 0v3H11z"/><path d="M12 27h8"/></symbol>
+  </svg>
+
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="index.html"><img data-iag-logo src="images/Logo%202.jpg" alt=""><span data-iag-name>Innovativ AG</span></a>
@@ -80,124 +88,88 @@
   </header>
 
   <main>
+    <!-- 1 Begrüßung -->
     <section class="wrap hero" aria-labelledby="titel">
       <div>
         <p class="eyebrow">Walter Knoll Schulverbund · Schülerfirma</p>
         <h1 id="titel"><span data-iag-name>Innovativ AG</span><br><span id="slogan" style="color:var(--ink)">Ideen, die man anfassen kann.</span></h1>
         <p class="hero-copy pre" id="einleitung">Wir planen, konstruieren und bauen – mit 3D-Drucker, Lasercutter, Drohne und Kamera. Aus einer Idee wird im Team ein fertiges Projekt.</p>
-        <div class="row">
-          <a class="button gross" href="bestellung.html">Jetzt bestellen →</a>
-          <a class="button secondary" href="projekte.html">Zum Projektbereich</a>
-        </div>
+        <a class="button haupt" href="bestellung.html">Bestellen</a>
       </div>
-      <div class="hero-logo"><img data-iag-logo src="images/Logo%202.jpg" alt="Logo der Innovativ AG"></div>
+      <img class="hero-logo" data-iag-logo src="images/Logo%202.jpg" alt="Logo der Innovativ AG">
     </section>
 
-
-    <section class="wrap" aria-labelledby="bestellen-titel">
-      <div class="bestell-band">
-        <div class="bestell-text">
-          <p class="eyebrow">Unsere Schülerfirma</p>
-          <h2 id="bestellen-titel">Hier kannst du bei uns bestellen</h2>
-          <p>Schülerinnen, Schüler, Lehrkräfte und Klassen können Aufträge an die Innovativ AG geben. Wunsch eintragen, absenden – wir melden uns mit Infos zum Angebot.</p>
-          <ul class="bestell-liste">
-            <li>✳️ Lasergravur</li>
-            <li>✂️ Lasercutting</li>
-            <li>🧊 3D-Druck</li>
-            <li>🖥️ 3D-Modellierung</li>
-            <li>🚁 Drohnenaufnahmen</li>
-            <li>📟 Taschenrechner</li>
-          </ul>
-        </div>
-        <div class="bestell-aktion">
-          <ol class="bestell-schritte">
-            <li><span>1</span> Wunsch eintragen</li>
-            <li><span>2</span> E-Mail absenden</li>
-            <li><span>3</span> Wir melden uns</li>
-          </ol>
-          <a class="button weiss" href="bestellung.html">Zum Bestellformular →</a>
-          <p class="small muted" style="margin:0">Kein Passwort nötig · Eine Anfrage ist noch keine verbindliche Bestellung.</p>
-        </div>
+    <!-- 2 Unser Angebot -->
+    <section class="wrap" aria-labelledby="angebot-titel">
+      <div class="kopf-abschnitt">
+        <p class="eyebrow">Unser Angebot</p>
+        <h2 id="angebot-titel">Das stellen wir für euch her</h2>
+        <p class="muted">Schülerinnen, Schüler, Lehrkräfte und Klassen können bei unserer Schülerfirma bestellen.</p>
       </div>
-    </section>
-
-    <section class="wrap block" id="aktuelles-block" hidden aria-labelledby="aktuelles-titel">
-      <div class="info-spalten">
-        <div class="card" id="aktuelles-karte" hidden>
-          <p class="eyebrow">Aktuelles</p>
-          <h2 id="aktuelles-titel">Neues aus der AG</h2>
-          <p class="pre" id="aktuelles"></p>
-        </div>
-        <div class="card" id="termine-karte" hidden>
-          <p class="eyebrow">Termine</p>
-          <h2>Unsere AG findet immer statt</h2>
-          <p class="pre" id="termine"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="wrap block" aria-labelledby="angebote-titel">
-      <p class="eyebrow">Was wir machen</p>
-      <h2 id="angebote-titel">Vier Werkstätten, viele Möglichkeiten</h2>
       <div class="angebote">
-        <article class="angebot"><div class="ico" aria-hidden="true">🧊</div><h3>3D-Druck &amp; Modellierung</h3><p>Bauteile am Computer entwerfen und Schicht für Schicht drucken.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">✳️</div><h3>Lasercutting &amp; Gravur</h3><p>Holz und Acryl präzise schneiden, Namen und Logos gravieren.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">🚁</div><h3>Drohnenflug</h3><p>Sicher fliegen lernen und Luftaufnahmen planen.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
-        <article class="angebot"><div class="ico" aria-hidden="true">🎬</div><h3>Film &amp; Video</h3><p>Drehbuch schreiben, filmen, schneiden und präsentieren.</p><a class="karten-link" href="bestellung.html">Anfragen →</a></article>
+        <article class="angebot"><svg aria-hidden="true"><use href="#ico-druck"/></svg><h3>3D-Druck &amp; Modellierung</h3><p>Bauteile am Computer entwerfen und Schicht für Schicht drucken.</p></article>
+        <article class="angebot"><svg aria-hidden="true"><use href="#ico-laser"/></svg><h3>Lasercutting &amp; Gravur</h3><p>Holz und Acryl präzise schneiden, Namen und Logos gravieren.</p></article>
+        <article class="angebot"><svg aria-hidden="true"><use href="#ico-drohne"/></svg><h3>Drohnenflug</h3><p>Luftaufnahmen sicher planen und fliegen.</p></article>
+        <article class="angebot"><svg aria-hidden="true"><use href="#ico-film"/></svg><h3>Film &amp; Video</h3><p>Drehbuch schreiben, filmen, schneiden und präsentieren.</p></article>
+      </div>
+      <div class="angebot-fuss">
+        <p>Auch Taschenrechner oder eigene Ideen sind möglich. Kein Passwort nötig.</p>
+        <a class="button" href="bestellung.html">Bestellen</a>
       </div>
     </section>
 
-    <section class="wrap block" aria-labelledby="ablauf-titel">
-      <p class="eyebrow">So arbeiten wir</p>
-      <h2 id="ablauf-titel">Von der Idee zum fertigen Projekt</h2>
-      <ol class="ablauf">
-        <li><h3>Idee</h3><p>Was wollen wir bauen – und für wen?</p></li>
-        <li><h3>Planung</h3><p>Im Team Aufgaben, Material und Zeitplan festlegen.</p></li>
-        <li><h3>Umsetzung</h3><p>Entwerfen, testen, verbessern, herstellen.</p></li>
-        <li><h3>Abschluss</h3><p>Ergebnis präsentieren und zurückblicken.</p></li>
-      </ol>
+    <!-- 3 Über die AG -->
+    <section class="wrap" aria-labelledby="ueber-titel">
+      <div class="kopf-abschnitt">
+        <p class="eyebrow">Über die AG</p>
+        <h2 id="ueber-titel">Wer wir sind</h2>
+      </div>
+      <div class="ueber">
+        <div class="card">
+          <p class="pre muted" id="ueber_uns">Die Innovativ AG ist eine technische AG am Walter Knoll Schulverbund. Schülerinnen und Schüler entwickeln eigene Projekte, planen im Team und setzen sie um. Als Schülerfirma fertigen wir auch Aufträge für die Schulgemeinschaft.</p>
+          <h3 style="margin-top:18px">So entsteht ein Projekt</h3>
+          <ol class="ablauf-zeile">
+            <li>Idee</li>
+            <li>Planung</li>
+            <li>Umsetzung</li>
+            <li>Abschluss</li>
+          </ol>
+        </div>
+        <div class="seitenspalte">
+          <div class="card" id="termine-karte" hidden>
+            <p class="eyebrow">AG-Termin</p>
+            <div id="termine"></div>
+          </div>
+          <div class="card" id="aktuelles-karte" hidden>
+            <p class="eyebrow">Aktuelles</p>
+            <p class="pre" id="aktuelles" style="margin:0"></p>
+          </div>
+          <div class="card" id="kontakt-karte" hidden>
+            <p class="eyebrow">Kontakt</p>
+            <p class="pre" id="kontakt" style="margin:0"></p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="wrap block" id="galerie-block" hidden aria-labelledby="galerie-titel">
-      <p class="eyebrow">Aus der Werkstatt</p>
-      <h2 id="galerie-titel">Ausgewählte Projekte</h2>
+    <!-- 4 Projekte (nur wenn freigegeben) -->
+    <section class="wrap" id="galerie-block" hidden aria-labelledby="galerie-titel">
+      <div class="kopf-abschnitt">
+        <p class="eyebrow">Aus der Werkstatt</p>
+        <h2 id="galerie-titel">Unsere Projekte</h2>
+      </div>
       <div class="galerie" id="galerie"></div>
     </section>
-
-    <section class="wrap block" aria-labelledby="mitmachen-titel">
-      <h2 id="mitmachen-titel" class="sr-only">Mitmachen</h2>
-      <div class="cta einzeln">
-        <div class="card">
-          <p class="eyebrow">Für AG-Mitglieder</p>
-          <h3>Projektbereich</h3>
-          <p class="muted">Hier plant ihr eure Projekte: Team, Ablauf, Material, Logbuch und Fotos – auf Handy, Tablet und PC. Zugang mit dem AG-Passwort.</p>
-          <a class="button secondary" href="projekte.html">Projektbereich öffnen</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="wrap block" aria-labelledby="ueber-titel">
-      <div class="info-spalten">
-        <div class="card">
-          <p class="eyebrow">Über uns</p>
-          <h2 id="ueber-titel">Wer wir sind</h2>
-          <p class="pre muted" id="ueber_uns">Die Innovativ AG ist eine technische AG am Walter Knoll Schulverbund. Schülerinnen und Schüler entwickeln eigene Projekte, planen im Team und setzen sie um. Als Schülerfirma fertigen wir auch Aufträge für die Schulgemeinschaft.</p>
-        </div>
-        <div class="card" id="kontakt-karte" hidden>
-          <p class="eyebrow">Kontakt</p>
-          <h2>So erreicht ihr uns</h2>
-          <p class="pre muted" id="kontakt"></p>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <a class="bestell-sticky" id="bestell-sticky" href="bestellung.html" hidden>Jetzt bestellen →</a>
 
   <footer class="site-footer">
     <div class="wrap">
       <img src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
-      <span><a href="bestellung.html">Bestellen</a> · <a href="projekte.html">Projektbereich</a> · <a href="verwaltung.html">Für Lehrkräfte</a><span class="rechtliches" hidden> · <a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span></span>
+      <span class="links">
+        <a href="projekte.html">Projektbereich für AG-Mitglieder</a>
+        <a href="verwaltung.html">Verwaltung</a>
+        <span class="rechtliches" hidden><a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span>
+      </span>
     </div>
   </footer>
 
@@ -205,18 +177,6 @@
   <script src="assets/iag.js"></script>
   <script>
     (async () => {
-
-      // Bestell-Knopf auf dem Handy erst zeigen, wenn die oberen Bestell-Knöpfe aus dem Bild sind
-      const sticky = document.getElementById("bestell-sticky");
-      const ziele = [document.querySelector(".hero .button.gross"), document.querySelector(".bestell-band")].filter(Boolean);
-      const sichtbar = new Set();
-      if ("IntersectionObserver" in window && ziele.length) {
-        const io = new IntersectionObserver(eintraege => {
-          eintraege.forEach(e => e.isIntersecting ? sichtbar.add(e.target) : sichtbar.delete(e.target));
-          sticky.hidden = sichtbar.size > 0;
-        });
-        ziele.forEach(z => io.observe(z));
-      }
       const d = await IAG.brandingAnwenden();
       const e = d.einstellungen || {};
       const setzen = (id, wert) => { if (wert) document.getElementById(id).textContent = wert; };
@@ -225,27 +185,30 @@
       setzen("ueber_uns", e.ueber_uns);
       if (e.ag_name) document.title = e.ag_name + " · Walter Knoll Schulverbund";
 
-      const zeigen = (feld, karte) => {
-        if (!e[feld]) return false;
+      // AG-Termin: erste Zeile hervorgehoben, Rest als normaler Text
+      if (e.termine) {
+        const zeilen = e.termine.split("\n");
+        const box = document.getElementById("termine");
+        const zeit = document.createElement("strong");
+        zeit.className = "termin-zeit";
+        zeit.textContent = zeilen.shift();
+        box.appendChild(zeit);
+        const rest = zeilen.join("\n").trim();
+        if (rest) { const p = document.createElement("p"); p.className = "pre muted"; p.style.margin = "0"; p.textContent = rest; box.appendChild(p); }
+        document.getElementById("termine-karte").hidden = false;
+      }
+      ["aktuelles", "kontakt"].forEach(feld => {
+        if (!e[feld]) return;
         document.getElementById(feld).textContent = e[feld];
-        document.getElementById(karte).hidden = false;
-        return true;
-      };
-      const a = zeigen("aktuelles", "aktuelles-karte");
-      const t = zeigen("termine", "termine-karte");
-      if (a || t) document.getElementById("aktuelles-block").hidden = false;
-      const k = zeigen("kontakt", "kontakt-karte");
-      // Steht nur eine Karte in einer Zeile, nimmt sie die volle Breite ein
-      if (!k) document.getElementById("kontakt-karte").parentElement.style.gridTemplateColumns = "1fr";
-      if (a !== t) document.getElementById("aktuelles-karte").parentElement.style.gridTemplateColumns = "1fr";
+        document.getElementById(feld + "-karte").hidden = false;
+      });
 
       const projekte = d.projekte || [];
       if (projekte.length) {
-        const ico = { "3D-Druck": "🧊", "3D-Modellierung": "🧊", "Lasercutting": "✳️", "Lasergravur": "✳️", "Drohnenflug": "🚁", "Film & Video": "🎬" };
-        const g = document.getElementById("galerie");
-        g.innerHTML = projekte.map(p => `
+        const ico = { "3D-Druck": "druck", "3D-Modellierung": "druck", "Lasercutting": "laser", "Lasergravur": "laser", "Drohnenflug": "drohne", "Film & Video": "film" };
+        document.getElementById("galerie").innerHTML = projekte.map(p => `
           <article>
-            <div class="bild" ${p.bild ? `style="background-image:url('${IAG.esc(p.bild)}')" role="img" aria-label="Foto: ${IAG.esc(p.titel)}"` : 'aria-hidden="true"'}>${p.bild ? "" : (ico[p.bereich] || "💡")}</div>
+            <div class="bild" ${p.bild ? `style="background-image:url('${IAG.esc(p.bild)}')" role="img" aria-label="Foto: ${IAG.esc(p.titel)}"` : 'aria-hidden="true"'}>${p.bild ? "" : `<svg><use href="#ico-${ico[p.bereich] || "idee"}"/></svg>`}</div>
             <div class="txt">
               <span class="badge">${IAG.esc(p.bereich)}</span>
               <h3 style="margin-top:8px">${IAG.esc(p.titel)}</h3>
