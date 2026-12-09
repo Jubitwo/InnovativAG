@@ -37,6 +37,7 @@
     .zeilen { display: grid; gap: 8px; }
     .zeile { display: grid; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfb; }
     .zeile.team { grid-template-columns: 1.2fr .6fr 1.4fr auto; }
+    .zeile.team-neu { grid-template-columns: 1.4fr .8fr auto; padding: 6px; }
     .zeile.schritt { grid-template-columns: auto 2fr 1fr 1fr auto; }
     .zeile.schritt.fertig input[data-key="text"] { text-decoration: line-through; color: var(--muted); }
     .zeile.material { grid-template-columns: 2fr 1fr .8fr 1fr auto; }
@@ -174,7 +175,12 @@
       <h2 id="d-neu-t">Neues Projekt</h2>
       <div class="field"><label for="n-titel">Projekttitel *</label><input id="n-titel" required maxlength="120" placeholder="z. B. Namensschilder für die 5. Klassen"></div>
       <div class="field"><label for="n-bereich">Bereich</label><select id="n-bereich"></select></div>
-      <div class="field"><label for="n-betreuung">Betreuende Lehrkraft</label><input id="n-betreuung" maxlength="120" placeholder="z. B. Herr Bickel"></div>
+      <div class="field">
+        <span class="label">Wer macht mit?</span>
+        <div class="zeilen" id="n-team"></div>
+        <div class="row"><button class="button secondary small" type="button" id="n-team-add">＋ Weitere Person</button></div>
+        <span class="help">Nur Vorname und Klasse. Ihr könnt das Team später im Projekt ändern.</span>
+      </div>
       <div class="grid-2">
         <div class="field"><label for="n-pw">Projektpasswort *</label><input id="n-pw" type="password" autocomplete="new-password" minlength="4" required></div>
         <div class="field"><label for="n-pw2">Wiederholen *</label><input id="n-pw2" type="password" autocomplete="new-password" minlength="4" required></div>
@@ -264,7 +270,7 @@
     function listeZeichnen() {
       const q = $("#suche").value.trim().toLowerCase(), b = $("#f-bereich").value, st = $("#f-status").value;
       const l = projekte.filter(p =>
-        (!q || (p.titel + " " + p.betreuung + " " + p.kurzbeschreibung).toLowerCase().includes(q)) &&
+        (!q || (p.titel + " " + (p.team || []).join(" ") + " " + p.kurzbeschreibung).toLowerCase().includes(q)) &&
         (!b || p.bereich === b) &&
         (!st || (st === "archiv" ? p.archiviert : (p.status === st && !p.archiviert))));
       $("#liste").innerHTML = l.length ? l.map(p => `
@@ -272,7 +278,7 @@
           <span class="row" style="gap:6px"><span class="badge ${p.archiviert ? "archiv" : esc(p.status)}">${p.archiviert ? "Archiviert" : esc(statusName(p.status))}</span><span class="badge">${esc(p.bereich)}</span>${p.oeffentlich ? '<span class="badge" title="Auf der Startseite sichtbar">🌐 Startseite</span>' : ""}</span>
           <h3>${esc(p.titel)}</h3>
           ${p.kurzbeschreibung ? `<span class="small muted">${esc(p.kurzbeschreibung)}</span>` : ""}
-          <span class="meta">${p.betreuung ? "Betreuung: " + esc(p.betreuung) + " · " : ""}${p.team_anzahl} im Team · geändert ${esc(datum(p.geaendert))}</span>
+          <span class="meta">${(p.team && p.team.length) ? "👥 " + esc(p.team.join(", ")) : (p.team_anzahl ? p.team_anzahl + " im Team" : "Noch kein Team eingetragen")} · geändert ${esc(datum(p.geaendert))}</span>
         </button>`).join("")
         : `<div class="leer">${projekte.length ? "Kein Projekt passt zur Suche." : "Noch keine Projekte. Legt mit „Neues Projekt“ das erste an!"}</div>`;
     }
@@ -284,9 +290,18 @@
     // ---------- Neues Projekt ----------
     $("#neu-btn").addEventListener("click", () => {
       $("#neu-form").reset(); $("#neu-msg").textContent = "";
-      const s = sitzung.get(); if (s.rolle === "lehrkraft" && s.name) $("#n-betreuung").value = s.name;
+      $("#n-team").innerHTML = ""; neuTeamZeile(); neuTeamZeile();
       $("#d-neu").showModal();
     });
+    function neuTeamZeile() {
+      const d = document.createElement("div");
+      d.className = "zeile team-neu";
+      d.innerHTML = '<input class="nt-name" maxlength="40" placeholder="Vorname" aria-label="Vorname"><input class="nt-klasse" maxlength="10" placeholder="Klasse" aria-label="Klasse"><button class="icon-btn" type="button" title="Entfernen" aria-label="Entfernen">✕</button>';
+      d.querySelector("button").addEventListener("click", () => d.remove());
+      $("#n-team").appendChild(d);
+      return d;
+    }
+    $("#n-team-add").addEventListener("click", () => neuTeamZeile().querySelector("input").focus());
     $("#neu-form").addEventListener("submit", async ev => {
       if (ev.submitter && ev.submitter.value === "abbrechen") return;
       ev.preventDefault();
@@ -294,8 +309,21 @@
       $("#neu-ok").disabled = true;
       try {
         const r = await api("iag_projekt_anlegen", { p_token: sitzung.get().token, p_titel: $("#n-titel").value,
-          p_bereich: $("#n-bereich").value, p_betreuung: $("#n-betreuung").value, p_passwort: $("#n-pw").value });
+          p_bereich: $("#n-bereich").value, p_betreuung: "", p_passwort: $("#n-pw").value });
         zugaenge.set(r.id, r.zugang);
+        // Teilnehmende direkt ins neue Projekt übernehmen
+        const team = [...document.querySelectorAll("#n-team .team-neu")]
+          .map(z => ({ name: z.querySelector(".nt-name").value.trim(), klasse: z.querySelector(".nt-klasse").value.trim(), rolle: "" }))
+          .filter(t => t.name);
+        if (team.length) {
+          try {
+            const neu = await api("iag_projekt_laden", { p_zugang: r.zugang });
+            const daten = Object.assign({}, neu.daten || {}, { team });
+            await api("iag_projekt_speichern", { p_zugang: r.zugang, p_version: neu.version, p_felder: {
+              titel: neu.titel, bereich: neu.bereich, status: neu.status, betreuung: neu.betreuung,
+              kurzbeschreibung: neu.kurzbeschreibung, titelbild_id: neu.titelbild_id, daten } });
+          } catch (e) { /* Projekt existiert trotzdem; Team kann im Projekt nachgetragen werden */ }
+        }
         $("#d-neu").close();
         location.hash = "p=" + r.id;
       } catch (e) { if (!abgelaufen(e)) $("#neu-msg").textContent = e.message; }
@@ -366,8 +394,7 @@
           <h2>Überblick</h2>
           <div class="grid-2">
             <div class="field full"><label for="f-titel">Projekttitel</label><input id="f-titel" data-feld="titel" maxlength="120" value="${esc(P.titel)}"></div>
-            <div class="field"><label for="f-bereich2">Bereich</label><select id="f-bereich2" data-feld="bereich">${BEREICHE.concat(BEREICHE.includes(P.bereich) ? [] : [P.bereich]).map(b => `<option ${b === P.bereich ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
-            <div class="field"><label for="f-betreuung">Betreuende Lehrkraft</label><input id="f-betreuung" data-feld="betreuung" maxlength="120" value="${esc(P.betreuung)}"></div>
+            <div class="field full"><label for="f-bereich2">Bereich</label><select id="f-bereich2" data-feld="bereich">${BEREICHE.concat(BEREICHE.includes(P.bereich) ? [] : [P.bereich]).map(b => `<option ${b === P.bereich ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
             <div class="field full"><span class="label">Stand des Projekts</span><div class="stepper" id="stepper">${stepperHtml()}</div></div>
             <div class="field full"><label for="f-kurz">Kurzbeschreibung (1–2 Sätze)</label><input id="f-kurz" data-feld="kurzbeschreibung" maxlength="400" value="${esc(P.kurzbeschreibung)}"><span class="help">Erscheint in der Projektliste – und auf der Startseite, falls die Lehrkraft das Projekt dort zeigt (dann ohne Namen).</span></div>
             <div class="field full"><label for="f-ziel">Ziel: Was soll am Ende entstehen?</label><textarea id="f-ziel" data-daten="ziel" maxlength="3000">${esc(D.ziel || "")}</textarea></div>

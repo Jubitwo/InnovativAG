@@ -205,7 +205,8 @@
     const pruefPw = (p, n) => { if (!p || p.length < (n || 4)) throw fehler("PASSWORT_ZU_KURZ", "Das Passwort braucht mindestens " + (n || 4) + " Zeichen."); };
     const projAus = (s, z) => { const id = s.zugaenge[z]; if (!id || !s.projekte.find(p => p.id === id)) throw fehler("PROJEKT_GESPERRT"); return id; };
     const kurz = p => ({ id: p.id, titel: p.titel, bereich: p.bereich, status: p.status, betreuung: p.betreuung,
-      kurzbeschreibung: p.kurzbeschreibung, team_anzahl: (p.daten.team || []).length, oeffentlich: p.oeffentlich,
+      kurzbeschreibung: p.kurzbeschreibung, team_anzahl: (p.daten.team || []).length,
+      team: (p.daten.team || []).filter(t => t.name).map(t => t.name + (t.klasse ? " (" + t.klasse + ")" : "")), oeffentlich: p.oeffentlich,
       archiviert: p.archiviert, erstellt: p.erstellt, geaendert: p.geaendert });
     const neuerZugang = (s, id) => { const z = uid(); s.zugaenge[z] = id; return z; };
 

@@ -213,7 +213,7 @@
       const l = projekte.filter(p => mitArchiv || !p.archiviert);
       $("#p-tabelle").innerHTML = l.length ? l.map(p => `
         <tr class="${p.archiviert ? "archiv" : ""}">
-          <td><strong>${esc(p.titel)}</strong><br><span class="small muted">${esc(p.bereich)}${p.betreuung ? " · " + esc(p.betreuung) : ""}</span></td>
+          <td><strong>${esc(p.titel)}</strong><br><span class="small muted">${esc(p.bereich)}${(p.team && p.team.length) ? " · 👥 " + esc(p.team.join(", ")) : ""}</span></td>
           <td data-l="Stand"><span class="badge ${p.archiviert ? "archiv" : esc(p.status)}">${p.archiviert ? "Archiviert" : esc(statusName(p.status))}</span>${p.oeffentlich ? ' <span class="badge">🌐 Startseite</span>' : ""}</td>
           <td data-l="Team">${p.team_anzahl}</td>
           <td data-l="Geändert">${esc(datum(p.geaendert))}</td>

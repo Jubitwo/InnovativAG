@@ -177,6 +177,11 @@ language sql stable set search_path = public as $$
     'id', p.id, 'titel', p.titel, 'bereich', p.bereich, 'status', p.status,
     'betreuung', p.betreuung, 'kurzbeschreibung', p.kurzbeschreibung,
     'team_anzahl', coalesce(jsonb_array_length(case when jsonb_typeof(p.daten->'team') = 'array' then p.daten->'team' end), 0),
+    -- Teilnehmende (nur Vorname + Klasse) für die Projektliste im AG-Bereich
+    'team', coalesce((select json_agg(trim(coalesce(t->>'name', '') ||
+                       case when coalesce(t->>'klasse', '') <> '' then ' (' || (t->>'klasse') || ')' else '' end))
+                      from jsonb_array_elements(case when jsonb_typeof(p.daten->'team') = 'array' then p.daten->'team' else '[]'::jsonb end) t
+                      where coalesce(t->>'name', '') <> ''), '[]'::json),
     'oeffentlich', p.oeffentlich, 'archiviert', p.archiviert,
     'erstellt', p.erstellt, 'geaendert', p.geaendert)
 $$;
