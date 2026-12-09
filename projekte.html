@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f5">
+  <meta name="robots" content="noindex">
+  <title>Projektbereich · Innovativ AG</title>
+  <link rel="icon" href="images/Logo%202.jpg">
+  <link rel="stylesheet" href="assets/iag.css">
+  <style>
+    main { padding-block: 26px 10px; }
+    .login { max-width: 440px; margin: 30px auto; display: grid; gap: 12px; }
+    .toolbar { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: end; margin: 16px 0; }
+    .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .p-karte { display: grid; gap: 8px; text-align: left; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; cursor: pointer; color: inherit; font: inherit; }
+    .p-karte:hover { border-color: #a9dce3; box-shadow: 0 8px 24px rgb(0 80 100 / 8%); }
+    .p-karte h3 { margin: 0; }
+    .p-karte .meta { color: var(--muted); font-size: .82rem; }
+    .leer { padding: 30px; border: 2px dashed var(--line); border-radius: var(--radius); text-align: center; color: var(--muted); }
+
+    .p-kopf { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .p-kopf h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); letter-spacing: -.04em; overflow-wrap: anywhere; }
+    .speicherstand { font-size: .82rem; font-weight: 750; color: var(--muted); white-space: nowrap; }
+    .speicherstand.dirty { color: var(--orange-dark); }
+    .speicherstand.ok { color: var(--green); }
+    .konflikt { margin-bottom: 12px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: thin; }
+    .tabs button { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #3c4445; font-weight: 750; cursor: pointer; }
+    .tabs button[aria-selected="true"] { border-color: var(--teal); background: var(--teal); color: #fff; }
+    .tab-panel:not(.aktiv) { display: none; }
+    .tab-panel { display: grid; gap: 14px; }
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .stepper button { padding: 10px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 750; cursor: pointer; color: #3c4445; }
+    .stepper button.an { background: var(--teal-soft); border-color: #a9dce3; color: #005e71; }
+    .stepper button.jetzt { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .zeilen { display: grid; gap: 8px; }
+    .zeile { display: grid; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfb; }
+    .zeile.team { grid-template-columns: 1.2fr .6fr 1.4fr auto; }
+    .zeile.schritt { grid-template-columns: auto 2fr 1fr 1fr auto; }
+    .zeile.schritt.fertig input[data-key="text"] { text-decoration: line-through; color: var(--muted); }
+    .zeile.material { grid-template-columns: 2fr 1fr .8fr 1fr auto; }
+    .zeile.link { grid-template-columns: 1fr 2fr auto auto; }
+    .zeile input, .zeile select { min-height: 40px; }
+    .fortschritt { height: 10px; border-radius: 99px; background: #e8ecea; overflow: hidden; }
+    .fortschritt span { display: block; height: 100%; background: var(--teal); transition: width .3s; }
+    .eintrag { padding: 12px 14px; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; background: #fff; }
+    .eintrag .kopf { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .8rem; font-weight: 750; }
+    .bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .bilder figure { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .bilder img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; cursor: zoom-in; }
+    .bilder figcaption { display: grid; gap: 6px; padding: 8px; font-size: .8rem; }
+    .bilder figure.titel { outline: 3px solid var(--orange); }
+    .hinweis-mobil { display: none; }
+    #bild-gross img { display: block; width: 100%; max-height: 80vh; object-fit: contain; background: #111; }
+    #bild-gross { width: min(1000px, calc(100% - 16px)); }
+    @media (max-width: 760px) {
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .toolbar .suche, .toolbar .neu { grid-column: 1 / -1; }
+      .p-kopf { grid-template-columns: 1fr auto; }
+      .p-kopf .zurueck { grid-column: 1 / -1; justify-self: start; }
+      .zeile.team, .zeile.material, .zeile.link { grid-template-columns: 1fr 1fr; }
+      .zeile.team > :first-child, .zeile.material > :first-child, .zeile.link > :nth-child(2) { grid-column: 1 / -1; }
+      .zeile.schritt { grid-template-columns: auto 1fr 1fr auto; }
+      .zeile.schritt > [data-key="erledigt"] { grid-column: 1; grid-row: 1; }
+      .zeile.schritt > [data-key="text"] { grid-column: 2 / 4; grid-row: 1; }
+      .zeile.schritt > .icon-btn { grid-column: 4; grid-row: 1; }
+      .zeile.schritt > [data-key="wer"] { grid-column: 2; grid-row: 2; }
+      .zeile.schritt > [data-key="bis"] { grid-column: 3; grid-row: 2; min-width: 0; }
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media print {
+      .site-header, .tabs, .no-print, .demo-banner, footer, button { display: none !important; }
+      .tab-panel { display: grid !important; break-inside: avoid-page; }
+      .card { box-shadow: none; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img data-iag-logo src="images/Logo%202.jpg" alt=""><span data-iag-name>Innovativ AG</span></a>
+      <nav class="nav" aria-label="Hauptmenü">
+        <a href="index.html">Start</a>
+        <a href="projekte.html" aria-current="page">Projekte</a>
+        <a href="bestellung.html">Bestellung</a>
+        <a href="verwaltung.html">Verwaltung</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 1) Anmeldung -->
+    <section id="v-login" hidden>
+      <form class="card login" id="login-form">
+        <p class="eyebrow">Projektbereich</p>
+        <h1 style="font-size:2rem">Anmelden</h1>
+        <p class="muted">Gib das AG-Passwort ein. Du bekommst es von deiner Lehrkraft.</p>
+        <div class="field">
+          <label for="ag-pw">AG-Passwort</label>
+          <input id="ag-pw" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="button" type="submit">Anmelden</button>
+        <p class="status-msg error" id="login-msg" role="alert"></p>
+        <p class="small muted">Lehrkräfte melden sich über <a href="verwaltung.html">Verwaltung</a> an und können danach jedes Projekt ohne Projektpasswort öffnen.</p>
+      </form>
+    </section>
+
+    <!-- 2) Projektliste -->
+    <section id="v-liste" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <p class="eyebrow">Projektbereich</p>
+          <h1 style="font-size:clamp(2rem,5vw,2.8rem)">Unsere Projekte</h1>
+        </div>
+        <button class="button ghost small" type="button" id="abmelden">Abmelden</button>
+      </div>
+      <p class="muted" id="rolle-hinweis"></p>
+      <div class="toolbar">
+        <div class="field suche"><label for="suche">Suchen</label><input id="suche" type="search" placeholder="Titel, Lehrkraft …"></div>
+        <div class="field"><label for="f-bereich">Bereich</label><select id="f-bereich"><option value="">Alle</option></select></div>
+        <div class="field"><label for="f-status">Stand</label><select id="f-status"><option value="">Alle</option></select></div>
+        <button class="button neu" type="button" id="neu-btn">＋ Neues Projekt</button>
+      </div>
+      <div class="liste" id="liste"></div>
+      <p class="status-msg error" id="liste-msg" role="alert"></p>
+
+      <details class="card" style="margin-top:24px">
+        <summary><strong>Hilfe: So funktioniert der Projektbereich</strong></summary>
+        <div style="margin-top:10px" class="muted">
+          <p><strong>Neues Projekt:</strong> Auf „Neues Projekt“ tippen, Titel und Bereich wählen und ein Projektpasswort festlegen. Nur wer dieses Passwort kennt, kann das Projekt öffnen und bearbeiten. Merkt es euch gut – eure Lehrkraft kann es aber zurücksetzen.</p>
+          <p><strong>Projekt öffnen:</strong> Projekt antippen und das Projektpasswort eingeben.</p>
+          <p><strong>Speichern:</strong> Änderungen werden automatisch nach wenigen Sekunden gespeichert. Oben rechts steht, ob alles gespeichert ist.</p>
+          <p><strong>Gleichzeitig arbeiten:</strong> Wenn zwei Leute gleichzeitig am selben Projekt arbeiten, erscheint ein Hinweis. Dann „Neu laden“ tippen und die eigene Änderung noch einmal eintragen.</p>
+          <p><strong>Namen:</strong> Bitte nur Vorname und Klasse eintragen, keine Nachnamen oder Adressen.</p>
+          <p><strong>Fotos:</strong> Fotos werden automatisch verkleinert. Keine Fotos von Personen ohne deren Erlaubnis hochladen. Große Dateien (Videos, 3D-Dateien) bitte in der Schul-Cloud ablegen und hier als Link eintragen.</p>
+          <p><strong>Ablage:</strong> Fertige Projekte archiviert die Lehrkraft. Mit „Drucken“ könnt ihr eine Projektmappe als PDF speichern.</p>
+          <p><strong>Abmelden:</strong> Die Anmeldung endet, wenn du den Browser-Tab schließt. Auf geteilten Geräten bitte trotzdem „Abmelden“ tippen.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 3) Ein Projekt -->
+    <section id="v-projekt" hidden>
+      <div class="p-kopf">
+        <button class="button ghost small zurueck no-print" type="button" id="zurueck">← Alle Projekte</button>
+        <div>
+          <p class="eyebrow" id="p-bereich-kopf"></p>
+          <h1 id="p-titel-kopf"></h1>
+        </div>
+        <span class="speicherstand" id="speicherstand" role="status" aria-live="polite"></span>
+      </div>
+      <div class="note konflikt no-print" id="konflikt" hidden>
+        <strong>Jemand anderes hat dieses Projekt inzwischen gespeichert.</strong>
+        Deine letzten Änderungen wurden nicht gespeichert, damit nichts überschrieben wird.
+        <div class="row" style="margin-top:8px"><button class="button small" type="button" id="neu-laden">Neu laden</button></div>
+      </div>
+      <div class="tabs no-print" role="tablist" aria-label="Projektbereiche" id="tabs"></div>
+      <div id="panels"></div>
+      <div class="row no-print" style="margin-top:18px">
+        <button class="button" type="button" id="speichern">Jetzt speichern</button>
+        <button class="button ghost" type="button" id="drucken">Drucken / als PDF</button>
+        <button class="button ghost" type="button" id="pw-aendern">Projektpasswort ändern</button>
+        <button class="button ghost" type="button" id="schliessen">Projekt schließen</button>
+      </div>
+      <p class="status-msg error" id="projekt-msg" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- Dialog: neues Projekt -->
+  <dialog id="d-neu" aria-labelledby="d-neu-t">
+    <form method="dialog" id="neu-form">
+      <h2 id="d-neu-t">Neues Projekt</h2>
+      <div class="field"><label for="n-titel">Projekttitel *</label><input id="n-titel" required maxlength="120" placeholder="z. B. Namensschilder für die 5. Klassen"></div>
+      <div class="field"><label for="n-bereich">Bereich</label><select id="n-bereich"></select></div>
+      <div class="field"><label for="n-betreuung">Betreuende Lehrkraft</label><input id="n-betreuung" maxlength="120" placeholder="z. B. Herr Bickel"></div>
+      <div class="grid-2">
+        <div class="field"><label for="n-pw">Projektpasswort *</label><input id="n-pw" type="password" autocomplete="new-password" minlength="4" required></div>
+        <div class="field"><label for="n-pw2">Wiederholen *</label><input id="n-pw2" type="password" autocomplete="new-password" minlength="4" required></div>
+      </div>
+      <p class="help">Mindestens 4 Zeichen. Teilt das Passwort nur im eigenen Team.</p>
+      <p class="status-msg error" id="neu-msg" role="alert"></p>
+      <div class="row"><button class="button" value="ok" id="neu-ok">Anlegen</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Projektpasswort eingeben -->
+  <dialog id="d-pw" aria-labelledby="d-pw-t">
+    <form method="dialog" id="pw-form">
+      <h2 id="d-pw-t">Projekt öffnen</h2>
+      <p class="muted" id="pw-projektname"></p>
+      <div class="field"><label for="p-pw">Projektpasswort</label><input id="p-pw" type="password" autocomplete="off" required></div>
+      <p class="status-msg error" id="pw-msg" role="alert"></p>
+      <div class="row"><button class="button" value="ok">Öffnen</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Projektpasswort ändern -->
+  <dialog id="d-pwneu" aria-labelledby="d-pwneu-t">
+    <form method="dialog" id="pwneu-form">
+      <h2 id="d-pwneu-t">Projektpasswort ändern</h2>
+      <div class="field"><label for="pn1">Neues Passwort</label><input id="pn1" type="password" autocomplete="new-password" minlength="4" required></div>
+      <div class="field"><label for="pn2">Wiederholen</label><input id="pn2" type="password" autocomplete="new-password" minlength="4" required></div>
+      <p class="status-msg error" id="pwneu-msg" role="alert"></p>
+      <div class="row"><button class="button" value="ok">Ändern</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="bild-gross" aria-label="Bild groß"><div class="dialog-body" style="padding:8px"><img alt="" id="bild-gross-img"><p class="small muted" id="bild-gross-txt" style="margin:6px 4px 0"></p><button class="button ghost small" type="button" onclick="this.closest('dialog').close()">Schließen</button></div></dialog>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/iag.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const { api, sitzung, zugaenge, esc, sichereUrl, datum, uid, STATUS, BEREICHE, statusName } = IAG;
+    const $ = s => document.querySelector(s);
+    const views = ["v-login", "v-liste", "v-projekt"];
+    function zeige(id) { views.forEach(v => { $("#" + v).hidden = v !== id; }); window.scrollTo(0, 0); }
+
+    let projekte = [];
+    let P = null;            // geöffnetes Projekt
+    let zugang = null;
+    let dirty = false, speichertGerade = false, timer = null, gesperrt = false;
+    let aktiverTab = "ueberblick";
+
+    function abgelaufen(e) {
+      if (e && e.code === "NICHT_ANGEMELDET") { sitzung.clear(); $("#login-msg").textContent = e.message; zeige("v-login"); return true; }
+      return false;
+    }
+
+    // ---------- Anmeldung ----------
+    $("#login-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      $("#login-msg").textContent = "";
+      try {
+        const r = await api("iag_ag_anmelden", { p_passwort: $("#ag-pw").value });
+        sitzung.set({ token: r.token, rolle: "ag" });
+        $("#ag-pw").value = "";
+        await listeLaden();
+        route();
+      } catch (e) { $("#login-msg").textContent = e.message; }
+    });
+    $("#abmelden").addEventListener("click", async () => {
+      const s = sitzung.get();
+      try { if (s) await api("iag_abmelden", { p_token: s.token }); } catch (e) {}
+      sitzung.clear(); location.hash = ""; zeige("v-login");
+    });
+
+    // ---------- Liste ----------
+    BEREICHE.forEach(b => { $("#f-bereich").add(new Option(b, b)); $("#n-bereich").add(new Option(b, b)); });
+    STATUS.forEach(s => $("#f-status").add(new Option(s.name, s.id)));
+    $("#f-status").add(new Option("Archiviert", "archiv"));
+
+    async function listeLaden() {
+      const s = sitzung.get();
+      projekte = await api("iag_projekte_liste", { p_token: s.token });
+      $("#rolle-hinweis").textContent = s.rolle === "lehrkraft"
+        ? `Angemeldet als Lehrkraft${s.name ? " (" + s.name + ")" : ""}. Du kannst jedes Projekt ohne Projektpasswort öffnen. Archivierte Projekte siehst nur du.`
+        : "Tippe ein Projekt an und gib das Projektpasswort ein, um es zu öffnen.";
+      listeZeichnen();
+    }
+    function listeZeichnen() {
+      const q = $("#suche").value.trim().toLowerCase(), b = $("#f-bereich").value, st = $("#f-status").value;
+      const l = projekte.filter(p =>
+        (!q || (p.titel + " " + p.betreuung + " " + p.kurzbeschreibung).toLowerCase().includes(q)) &&
+        (!b || p.bereich === b) &&
+        (!st || (st === "archiv" ? p.archiviert : (p.status === st && !p.archiviert))));
+      $("#liste").innerHTML = l.length ? l.map(p => `
+        <button class="p-karte" type="button" data-id="${esc(p.id)}">
+          <span class="row" style="gap:6px"><span class="badge ${p.archiviert ? "archiv" : esc(p.status)}">${p.archiviert ? "Archiviert" : esc(statusName(p.status))}</span><span class="badge">${esc(p.bereich)}</span>${p.oeffentlich ? '<span class="badge" title="Auf der Startseite sichtbar">🌐 Startseite</span>' : ""}</span>
+          <h3>${esc(p.titel)}</h3>
+          ${p.kurzbeschreibung ? `<span class="small muted">${esc(p.kurzbeschreibung)}</span>` : ""}
+          <span class="meta">${p.betreuung ? "Betreuung: " + esc(p.betreuung) + " · " : ""}${p.team_anzahl} im Team · geändert ${esc(datum(p.geaendert))}</span>
+        </button>`).join("")
+        : `<div class="leer">${projekte.length ? "Kein Projekt passt zur Suche." : "Noch keine Projekte. Legt mit „Neues Projekt“ das erste an!"}</div>`;
+    }
+    ["#suche", "#f-bereich", "#f-status"].forEach(s => $(s).addEventListener("input", listeZeichnen));
+    $("#liste").addEventListener("click", ev => {
+      const k = ev.target.closest(".p-karte"); if (k) location.hash = "p=" + k.dataset.id;
+    });
+
+    // ---------- Neues Projekt ----------
+    $("#neu-btn").addEventListener("click", () => {
+      $("#neu-form").reset(); $("#neu-msg").textContent = "";
+      const s = sitzung.get(); if (s.rolle === "lehrkraft" && s.name) $("#n-betreuung").value = s.name;
+      $("#d-neu").showModal();
+    });
+    $("#neu-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      if ($("#n-pw").value !== $("#n-pw2").value) { $("#neu-msg").textContent = "Die Passwörter stimmen nicht überein."; return; }
+      $("#neu-ok").disabled = true;
+      try {
+        const r = await api("iag_projekt_anlegen", { p_token: sitzung.get().token, p_titel: $("#n-titel").value,
+          p_bereich: $("#n-bereich").value, p_betreuung: $("#n-betreuung").value, p_passwort: $("#n-pw").value });
+        zugaenge.set(r.id, r.zugang);
+        $("#d-neu").close();
+        location.hash = "p=" + r.id;
+      } catch (e) { if (!abgelaufen(e)) $("#neu-msg").textContent = e.message; }
+      finally { $("#neu-ok").disabled = false; }
+    });
+
+    // ---------- Projekt öffnen ----------
+    let pwFuer = null;
+    $("#pw-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") { location.hash = ""; return; }
+      ev.preventDefault();
+      try {
+        const r = await api("iag_projekt_oeffnen", { p_token: sitzung.get().token, p_projekt: pwFuer, p_passwort: $("#p-pw").value });
+        zugaenge.set(pwFuer, r.zugang);
+        $("#d-pw").close();
+        await projektLaden(pwFuer);
+      } catch (e) { if (abgelaufen(e)) $("#d-pw").close(); else $("#pw-msg").textContent = e.message; }
+    });
+    $("#d-pw").addEventListener("cancel", () => { location.hash = ""; });
+
+    async function projektOeffnen(id) {
+      if (!P || P.id !== id) aktiverTab = "ueberblick";
+      if (zugaenge.get(id)) {
+        try { await projektLaden(id); return; } catch (e) { zugaenge.del(id); if (e.code !== "PROJEKT_GESPERRT") throw e; }
+      }
+      const s = sitzung.get();
+      if (s.rolle === "lehrkraft") {
+        const r = await api("iag_projekt_oeffnen", { p_token: s.token, p_projekt: id, p_passwort: null });
+        zugaenge.set(id, r.zugang);
+        await projektLaden(id);
+        return;
+      }
+      const p = projekte.find(x => x.id === id);
+      if (!p) { location.hash = ""; return; }
+      pwFuer = id;
+      $("#pw-form").reset(); $("#pw-msg").textContent = "";
+      $("#pw-projektname").textContent = p.titel;
+      zeige("v-liste");
+      $("#d-pw").showModal();
+    }
+
+    async function projektLaden(id) {
+      zugang = zugaenge.get(id);
+      const p = await api("iag_projekt_laden", { p_zugang: zugang });
+      const d = p.daten || {};
+      ["team", "ablauf", "material", "logbuch", "links"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+      p.daten = d;
+      P = p; dirty = false; gesperrt = false;
+      $("#konflikt").hidden = true;
+      $("#projekt-msg").textContent = "";
+      projektZeichnen();
+      stand("Gespeichert", "ok");
+      zeige("v-projekt");
+    }
+
+    // ---------- Projekt anzeigen ----------
+    const TABS = [
+      ["ueberblick", "Überblick"], ["team", "Team"], ["ablauf", "Ablauf"], ["material", "Material & Kosten"],
+      ["logbuch", "Logbuch"], ["medien", "Fotos & Links"], ["abschluss", "Abschluss"]
+    ];
+    function projektZeichnen() {
+      $("#p-titel-kopf").textContent = P.titel;
+      $("#p-bereich-kopf").textContent = P.bereich + (P.archiviert ? " · archiviert" : "");
+      $("#tabs").innerHTML = TABS.map(([id, n]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === aktiverTab}" data-tab="${id}">${n}</button>`).join("");
+      const D = P.daten;
+      $("#panels").innerHTML = `
+        <div class="tab-panel card" id="panel-ueberblick" role="tabpanel" aria-labelledby="tab-ueberblick">
+          <h2>Überblick</h2>
+          <div class="grid-2">
+            <div class="field full"><label for="f-titel">Projekttitel</label><input id="f-titel" data-feld="titel" maxlength="120" value="${esc(P.titel)}"></div>
+            <div class="field"><label for="f-bereich2">Bereich</label><select id="f-bereich2" data-feld="bereich">${BEREICHE.concat(BEREICHE.includes(P.bereich) ? [] : [P.bereich]).map(b => `<option ${b === P.bereich ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
+            <div class="field"><label for="f-betreuung">Betreuende Lehrkraft</label><input id="f-betreuung" data-feld="betreuung" maxlength="120" value="${esc(P.betreuung)}"></div>
+            <div class="field full"><span class="label">Stand des Projekts</span><div class="stepper" id="stepper">${stepperHtml()}</div></div>
+            <div class="field full"><label for="f-kurz">Kurzbeschreibung (1–2 Sätze)</label><input id="f-kurz" data-feld="kurzbeschreibung" maxlength="400" value="${esc(P.kurzbeschreibung)}"><span class="help">Erscheint in der Projektliste – und auf der Startseite, falls die Lehrkraft das Projekt dort zeigt (dann ohne Namen).</span></div>
+            <div class="field full"><label for="f-ziel">Ziel: Was soll am Ende entstehen?</label><textarea id="f-ziel" data-daten="ziel" maxlength="3000">${esc(D.ziel || "")}</textarea></div>
+            <div class="field"><label for="f-auftrag">Für wen? / Auftraggeber</label><input id="f-auftrag" data-daten="auftrag" maxlength="200" value="${esc(D.auftrag || "")}" placeholder="z. B. Klasse 5b, Weihnachtsmarkt, eigene Idee"></div>
+            <div class="field"><label for="f-termin">Fertig bis</label><input id="f-termin" type="date" data-daten="termin" value="${esc(D.termin || "")}"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel card" id="panel-team" role="tabpanel" aria-labelledby="tab-team">
+          <h2>Team</h2>
+          <p class="help">Nur Vorname und Klasse – keine Nachnamen.</p>
+          <div class="zeilen" id="z-team"></div>
+          <div class="row"><button class="button secondary small" type="button" data-add="team">＋ Person hinzufügen</button></div>
+        </div>
+
+        <div class="tab-panel card" id="panel-ablauf" role="tabpanel" aria-labelledby="tab-ablauf">
+          <h2>Ablauf &amp; Aufgaben</h2>
+          <div><div class="fortschritt" aria-hidden="true"><span id="fortschritt" style="width:0"></span></div><p class="small muted" id="fortschritt-txt" style="margin-top:4px"></p></div>
+          <div class="zeilen" id="z-ablauf"></div>
+          <div class="row"><button class="button secondary small" type="button" data-add="ablauf">＋ Schritt hinzufügen</button><button class="button ghost small" type="button" id="vorlage">Vorschlag für Schritte einfügen</button></div>
+        </div>
+
+        <div class="tab-panel card" id="panel-material" role="tabpanel" aria-labelledby="tab-material">
+          <h2>Material &amp; Kosten</h2>
+          <div class="zeilen" id="z-material"></div>
+          <div class="row" style="justify-content:space-between"><button class="button secondary small" type="button" data-add="material">＋ Material hinzufügen</button><strong id="summe"></strong></div>
+        </div>
+
+        <div class="tab-panel card" id="panel-logbuch" role="tabpanel" aria-labelledby="tab-logbuch">
+          <h2>Logbuch</h2>
+          <p class="help">Was habt ihr heute gemacht? Was ist das Problem? Was kommt als Nächstes?</p>
+          <div class="grid-3">
+            <div class="field"><label for="lb-datum">Datum</label><input id="lb-datum" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+            <div class="field"><label for="lb-wer">Wer?</label><input id="lb-wer" maxlength="80" placeholder="Vorname(n)"></div>
+            <div class="field full"><label for="lb-text">Eintrag</label><textarea id="lb-text" maxlength="2000" style="min-height:80px"></textarea></div>
+          </div>
+          <div class="row"><button class="button secondary small" type="button" id="lb-add">Eintrag hinzufügen</button></div>
+          <div class="zeilen" id="z-logbuch"></div>
+        </div>
+
+        <div class="tab-panel card" id="panel-medien" role="tabpanel" aria-labelledby="tab-medien">
+          <h2>Fotos</h2>
+          <p class="help">Fotos werden auf deinem Gerät verkleinert und dann gespeichert (max. 20 pro Projekt). Keine Personen ohne Erlaubnis fotografieren.</p>
+          <div class="grid-2">
+            <div class="field"><label for="b-text">Beschriftung (optional)</label><input id="b-text" maxlength="200" placeholder="z. B. Erster Probedruck"></div>
+            <div class="field"><label for="b-datei">Foto auswählen oder aufnehmen</label><input id="b-datei" type="file" accept="image/*" multiple></div>
+          </div>
+          <p class="small muted" id="b-msg" role="status"></p>
+          <div class="bilder" id="bilder"></div>
+          <h2 style="margin-top:10px">Links &amp; Dateien</h2>
+          <p class="help">Für große Dateien (3D-Modelle, Videos, Präsentationen): in der Schul-Cloud ablegen und hier verlinken.</p>
+          <div class="zeilen" id="z-links"></div>
+          <div class="row"><button class="button secondary small" type="button" data-add="links">＋ Link hinzufügen</button></div>
+        </div>
+
+        <div class="tab-panel card" id="panel-abschluss" role="tabpanel" aria-labelledby="tab-abschluss">
+          <h2>Abschluss &amp; Rückblick</h2>
+          <div class="field"><label for="f-ergebnis">Ergebnis: Was ist entstanden?</label><textarea id="f-ergebnis" data-daten="ergebnis" maxlength="3000">${esc(D.ergebnis || "")}</textarea></div>
+          <div class="field"><label for="f-gut">Was hat gut geklappt?</label><textarea id="f-gut" data-daten="gut" maxlength="3000">${esc(D.gut || "")}</textarea></div>
+          <div class="field"><label for="f-anders">Was würden wir nächstes Mal anders machen?</label><textarea id="f-anders" data-daten="anders" maxlength="3000">${esc(D.anders || "")}</textarea></div>
+        </div>`;
+      tabSetzen(aktiverTab);
+      ["team", "ablauf", "material", "logbuch", "links"].forEach(listeRendern);
+      bilderRendern();
+    }
+    function stepperHtml() {
+      const i = STATUS.findIndex(s => s.id === P.status);
+      return STATUS.map((s, n) => `<button type="button" data-status="${s.id}" class="${n < i ? "an" : n === i ? "jetzt" : ""}" aria-pressed="${n === i}">${n + 1}. ${s.name}</button>`).join("");
+    }
+    function tabSetzen(id) {
+      aktiverTab = id;
+      document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("aktiv", p.id === "panel-" + id));
+    }
+    $("#tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b) tabSetzen(b.dataset.tab); });
+
+    // Listen (Team, Ablauf, Material, Logbuch, Links)
+    const VORLAGEN = {
+      team: () => ({ name: "", klasse: "", rolle: "" }),
+      ablauf: () => ({ id: uid(), text: "", wer: "", bis: "", erledigt: false }),
+      material: () => ({ id: uid(), was: "", menge: "", kosten: "", status: "offen" }),
+      links: () => ({ titel: "", url: "" })
+    };
+    function weg(liste, i) { return `<button class="icon-btn" type="button" data-weg="${liste}" data-index="${i}" title="Entfernen" aria-label="Entfernen">✕</button>`; }
+    function inp(liste, i, key, val, ph, extra) {
+      return `<input data-liste="${liste}" data-index="${i}" data-key="${key}" value="${esc(val || "")}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" ${extra || ""}>`;
+    }
+    function listeRendern(liste) {
+      const L = P.daten[liste], box = $("#z-" + liste);
+      if (!box) return;
+      if (liste === "team") {
+        box.innerHTML = L.length ? L.map((t, i) => `<div class="zeile team">${inp("team", i, "name", t.name, "Vorname", 'maxlength="40"')}${inp("team", i, "klasse", t.klasse, "Klasse", 'maxlength="10"')}${inp("team", i, "rolle", t.rolle, "Aufgabe im Team", 'maxlength="80"')}${weg("team", i)}</div>`).join("") : `<p class="muted small">Noch niemand eingetragen.</p>`;
+      } else if (liste === "ablauf") {
+        box.innerHTML = L.length ? L.map((s, i) => `<div class="zeile schritt ${s.erledigt ? "fertig" : ""}">
+            <input type="checkbox" data-liste="ablauf" data-index="${i}" data-key="erledigt" ${s.erledigt ? "checked" : ""} aria-label="Erledigt">
+            ${inp("ablauf", i, "text", s.text, "Was ist zu tun?", 'maxlength="200"')}${inp("ablauf", i, "wer", s.wer, "Wer?", 'maxlength="80"')}
+            <input type="date" data-liste="ablauf" data-index="${i}" data-key="bis" value="${esc(s.bis || "")}" aria-label="Bis wann?">${weg("ablauf", i)}</div>`).join("") : `<p class="muted small">Noch keine Schritte. Tipp: „Vorschlag für Schritte einfügen“.</p>`;
+        const fertig = L.filter(s => s.erledigt).length;
+        $("#fortschritt").style.width = L.length ? Math.round(fertig / L.length * 100) + "%" : "0";
+        $("#fortschritt-txt").textContent = L.length ? `${fertig} von ${L.length} Schritten erledigt` : "";
+      } else if (liste === "material") {
+        box.innerHTML = L.length ? L.map((m, i) => `<div class="zeile material">${inp("material", i, "was", m.was, "Material / Gerät", 'maxlength="120"')}${inp("material", i, "menge", m.menge, "Menge", 'maxlength="40"')}${inp("material", i, "kosten", m.kosten, "€", 'inputmode="decimal" maxlength="12"')}
+            <select data-liste="material" data-index="${i}" data-key="status" aria-label="Status">${["offen", "bestellt", "da"].map(o => `<option value="${o}" ${m.status === o ? "selected" : ""}>${{ offen: "offen", bestellt: "bestellt", da: "vorhanden" }[o]}</option>`).join("")}</select>${weg("material", i)}</div>`).join("") : `<p class="muted small">Noch kein Material eingetragen.</p>`;
+        const summe = L.reduce((a, m) => a + (parseFloat(String(m.kosten).replace(",", ".")) || 0), 0);
+        $("#summe").textContent = "Summe: " + summe.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+      } else if (liste === "logbuch") {
+        box.innerHTML = L.length ? L.map((e, i) => `<div class="eintrag"><div class="kopf"><span>${esc(datum(e.datum))}${e.wer ? " · " + esc(e.wer) : ""}</span>${weg("logbuch", i)}</div><div class="pre">${esc(e.text)}</div></div>`).join("") : `<p class="muted small">Noch keine Einträge.</p>`;
+      } else if (liste === "links") {
+        box.innerHTML = L.length ? L.map((l, i) => {
+          const u = sichereUrl(l.url);
+          return `<div class="zeile link">${inp("links", i, "titel", l.titel, "Bezeichnung", 'maxlength="120"')}${inp("links", i, "url", l.url, "https://…", 'maxlength="500" inputmode="url"')}${u ? `<a class="button ghost small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Öffnen</a>` : "<span></span>"}${weg("links", i)}</div>`;
+        }).join("") : `<p class="muted small">Noch keine Links.</p>`;
+      }
+    }
+
+    function bilderRendern() {
+      const B = P.bilder || [];
+      $("#bilder").innerHTML = B.map(b => `<figure class="${b.id === P.titelbild_id ? "titel" : ""}">
+          <img src="${esc(b.daten)}" alt="${esc(b.beschriftung || "Projektfoto")}" data-gross="${esc(b.id)}" loading="lazy">
+          <figcaption>${b.beschriftung ? `<span>${esc(b.beschriftung)}</span>` : ""}
+            <span class="row" style="gap:6px">${b.id === P.titelbild_id ? '<span class="badge">★ Titelbild</span>' : `<button class="button ghost small" type="button" data-titelbild="${esc(b.id)}">Als Titelbild</button>`}
+            <button class="button danger small" type="button" data-bildweg="${esc(b.id)}">Löschen</button></span></figcaption></figure>`).join("")
+        || `<p class="muted small">Noch keine Fotos.</p>`;
+    }
+
+    // ---------- Eingaben ----------
+    function geaendert() {
+      if (gesperrt) return;
+      dirty = true; stand("Nicht gespeichert …", "dirty");
+      clearTimeout(timer); timer = setTimeout(speichern, 2500);
+    }
+    $("#panels").addEventListener("input", ev => {
+      const t = ev.target;
+      if (t.dataset.feld) {
+        P[t.dataset.feld] = t.value;
+        if (t.dataset.feld === "titel") $("#p-titel-kopf").textContent = t.value;
+        if (t.dataset.feld === "bereich") $("#p-bereich-kopf").textContent = t.value;
+        geaendert();
+      } else if (t.dataset.daten) {
+        P.daten[t.dataset.daten] = t.value; geaendert();
+      } else if (t.dataset.liste) {
+        const item = P.daten[t.dataset.liste][+t.dataset.index];
+        item[t.dataset.key] = t.type === "checkbox" ? t.checked : t.value;
+        if (t.type === "checkbox" || t.dataset.liste === "material" && t.dataset.key === "kosten") {
+          if (t.type === "checkbox") listeRendern(t.dataset.liste);
+          else { const L = P.daten.material; $("#summe").textContent = "Summe: " + L.reduce((a, m) => a + (parseFloat(String(m.kosten).replace(",", ".")) || 0), 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" }); }
+        }
+        geaendert();
+      }
+    });
+    $("#panels").addEventListener("change", ev => {
+      if (ev.target.dataset.liste === "links") listeRendern("links");
+    });
+    $("#panels").addEventListener("click", async ev => {
+      const t = ev.target.closest("button, img");
+      if (!t) return;
+      if (t.dataset.status) {
+        P.status = t.dataset.status; $("#stepper").innerHTML = stepperHtml(); geaendert();
+      } else if (t.dataset.add) {
+        P.daten[t.dataset.add].push(VORLAGEN[t.dataset.add]()); listeRendern(t.dataset.add); geaendert();
+        const box = $("#z-" + t.dataset.add);
+        const letzte = box.lastElementChild && box.lastElementChild.querySelector("input:not([type=checkbox])"); if (letzte) letzte.focus();
+      } else if (t.dataset.weg) {
+        const L = P.daten[t.dataset.weg], i = +t.dataset.index;
+        const leer = Object.entries(L[i]).every(([k, v]) => k === "id" || k === "status" || v === "" || v === false);
+        if (!leer && !confirm("Diesen Eintrag wirklich entfernen?")) return;
+        L.splice(i, 1); listeRendern(t.dataset.weg); geaendert();
+      } else if (t.id === "vorlage") {
+        const schritte = ["Idee und Ziel genau aufschreiben", "Skizze oder Entwurf anfertigen", "Material und Kosten klären",
+          "Datei erstellen (3D-Modell, Grafik oder Drehbuch)", "Probestück / Test", "Verbessern", "Endprodukt herstellen", "Ergebnis präsentieren"];
+        schritte.forEach(s => P.daten.ablauf.push(Object.assign(VORLAGEN.ablauf(), { text: s })));
+        listeRendern("ablauf"); geaendert();
+      } else if (t.id === "lb-add") {
+        const text = $("#lb-text").value.trim();
+        if (!text) { $("#lb-text").focus(); return; }
+        P.daten.logbuch.unshift({ id: uid(), datum: $("#lb-datum").value, wer: $("#lb-wer").value.trim(), text });
+        $("#lb-text").value = ""; listeRendern("logbuch"); geaendert();
+      } else if (t.dataset.titelbild) {
+        P.titelbild_id = t.dataset.titelbild; bilderRendern(); geaendert();
+      } else if (t.dataset.bildweg) {
+        if (!confirm("Dieses Foto endgültig löschen?")) return;
+        try {
+          await api("iag_bild_loeschen", { p_zugang: zugang, p_bild: t.dataset.bildweg });
+          P.bilder = P.bilder.filter(b => b.id !== t.dataset.bildweg);
+          if (P.titelbild_id === t.dataset.bildweg) P.titelbild_id = null;
+          bilderRendern();
+        } catch (e) { fehlerZeigen(e); }
+      } else if (t.dataset.gross) {
+        const b = P.bilder.find(x => x.id === t.dataset.gross);
+        $("#bild-gross-img").src = b.daten; $("#bild-gross-img").alt = b.beschriftung || "Projektfoto";
+        $("#bild-gross-txt").textContent = b.beschriftung || ""; $("#bild-gross").showModal();
+      }
+    });
+    $("#panels").addEventListener("change", async ev => {
+      if (ev.target.id !== "b-datei") return;
+      const dateien = [...ev.target.files]; ev.target.value = "";
+      const msg = $("#b-msg");
+      for (const [n, f] of dateien.entries()) {
+        msg.textContent = `Foto ${n + 1} von ${dateien.length} wird verkleinert und gespeichert …`;
+        try {
+          let data = await IAG.bildVerkleinern(f, 1280, "image/jpeg", 0.8);
+          if (data.length > 850000) data = await IAG.bildVerkleinern(f, 960, "image/jpeg", 0.72);
+          const r = await api("iag_bild_hinzufuegen", { p_zugang: zugang, p_daten: data, p_beschriftung: $("#b-text").value.trim() });
+          P.bilder.push({ id: r.id, daten: data, beschriftung: $("#b-text").value.trim(), erstellt: new Date().toISOString() });
+          bilderRendern();
+        } catch (e) { msg.textContent = (f.name ? f.name + ": " : "") + e.message; if (abgelaufen(e)) return; continue; }
+      }
+      if (!/:/.test(msg.textContent)) msg.textContent = dateien.length ? "Fertig." : "";
+      $("#b-text").value = "";
+    });
+
+    // ---------- Speichern ----------
+    function stand(t, k) { const s = $("#speicherstand"); s.textContent = t; s.className = "speicherstand " + (k || ""); }
+    function fehlerZeigen(e) {
+      if (e.code === "PROJEKT_GESPERRT") { zugaenge.del(P.id); $("#projekt-msg").textContent = e.message; projektOeffnen(P.id).catch(x => $("#projekt-msg").textContent = x.message); return; }
+      if (!abgelaufen(e)) $("#projekt-msg").textContent = e.message;
+    }
+    async function speichern() {
+      clearTimeout(timer);
+      if (!P || !dirty || gesperrt) return;
+      if (speichertGerade) { timer = setTimeout(speichern, 800); return; }
+      speichertGerade = true; dirty = false; stand("Speichert …");
+      try {
+        const r = await api("iag_projekt_speichern", { p_zugang: zugang, p_version: P.version, p_felder: {
+          titel: P.titel, bereich: P.bereich, status: P.status, betreuung: P.betreuung,
+          kurzbeschreibung: P.kurzbeschreibung, titelbild_id: P.titelbild_id, daten: P.daten } });
+        P.version = r.version;
+        $("#projekt-msg").textContent = "";
+        stand(dirty ? "Nicht gespeichert …" : "Gespeichert ✓", dirty ? "dirty" : "ok");
+      } catch (e) {
+        dirty = true;
+        if (e.code === "KONFLIKT") { gesperrt = true; $("#konflikt").hidden = false; stand("Nicht gespeichert", "dirty"); }
+        else { stand("Nicht gespeichert", "dirty"); fehlerZeigen(e); }
+      } finally { speichertGerade = false; }
+    }
+    $("#speichern").addEventListener("click", () => { if (!dirty) stand("Gespeichert ✓", "ok"); speichern(); });
+    $("#neu-laden").addEventListener("click", () => projektLaden(P.id).catch(fehlerZeigen));
+    window.addEventListener("beforeunload", ev => { if (dirty && !gesperrt) { speichern(); ev.preventDefault(); ev.returnValue = ""; } });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") speichern(); });
+    $("#drucken").addEventListener("click", () => window.print());
+
+    async function verlassen() {
+      if (dirty && !gesperrt) await speichern();
+      if (dirty && !confirm("Einige Änderungen sind nicht gespeichert. Trotzdem verlassen?")) return false;
+      dirty = false; return true;
+    }
+    $("#zurueck").addEventListener("click", async () => { if (await verlassen()) location.hash = ""; });
+    $("#schliessen").addEventListener("click", async () => { if (await verlassen()) { zugaenge.del(P.id); P = null; location.hash = ""; } });
+
+    $("#pw-aendern").addEventListener("click", () => { $("#pwneu-form").reset(); $("#pwneu-msg").textContent = ""; $("#d-pwneu").showModal(); });
+    $("#pwneu-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      if ($("#pn1").value !== $("#pn2").value) { $("#pwneu-msg").textContent = "Die Passwörter stimmen nicht überein."; return; }
+      try { await api("iag_projekt_passwort_aendern", { p_zugang: zugang, p_neu: $("#pn1").value }); $("#d-pwneu").close(); stand("Passwort geändert ✓", "ok"); }
+      catch (e) { $("#pwneu-msg").textContent = e.message; }
+    });
+
+    // ---------- Navigation über #p=<id> ----------
+    async function route() {
+      const s = sitzung.get();
+      if (!s) { zeige("v-login"); return; }
+      const m = location.hash.match(/^#p=([\w-]+)$/);
+      try {
+        if (m) {
+          if (!projekte.length) await listeLaden();
+          await projektOeffnen(m[1]);
+        } else {
+          P = null;
+          await listeLaden();
+          zeige("v-liste");
+        }
+      } catch (e) {
+        if (!abgelaufen(e)) { $("#liste-msg").textContent = e.message; location.hash = ""; zeige("v-liste"); }
+      }
+    }
+    window.addEventListener("hashchange", async () => {
+      if (P && dirty) await speichern();
+      route();
+    });
+
+    IAG.brandingAnwenden();
+    route();
+  })();
+  </script>
+</body>
+</html>

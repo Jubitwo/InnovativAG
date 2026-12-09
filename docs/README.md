@@ -10,7 +10,7 @@ Optional: Angaben zur Person und Zugehörigkeit. Pflicht: Kontaktmethode und Rü
 
 ## Datei und Start
 
-[index.html](../index.html) enthält Formular, Felder und Aktionen; in einem aktuellen Browser öffnen. Bei Änderungen am Sendeverhalten den tatsächlichen Übermittlungsweg im Quelltext nachsehen.
+[bestellung.html](../bestellung.html) enthält Formular, Felder und Aktionen; in einem aktuellen Browser öffnen. Bei Änderungen am Sendeverhalten den tatsächlichen Übermittlungsweg im Quelltext nachsehen.
 
 ## Prüfung und Datenschutz
 

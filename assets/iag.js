@@ -1,0 +1,336 @@
+/* Innovativ AG – gemeinsame Funktionen für alle Seiten
+ * - api(): Aufrufe an die Datenbank (Supabase) oder an den Demo-Speicher
+ * - Hilfsfunktionen: Anmelde-Token, sichere Textausgabe, Bild verkleinern
+ */
+(function () {
+  "use strict";
+
+  const CFG = window.IAG_CONFIG || {};
+  const DEMO = !CFG.supabaseUrl || !CFG.supabaseKey;
+
+  const FEHLER = {
+    FALSCHES_PASSWORT: "Das Passwort stimmt nicht.",
+    ZU_VIELE_VERSUCHE: "Zu viele falsche Versuche. Bitte in 15 Minuten noch einmal probieren.",
+    NICHT_EINGERICHTET: "Das AG-Passwort ist noch nicht eingerichtet. Bitte bei der Lehrkraft melden.",
+    NICHT_ANGEMELDET: "Deine Anmeldung ist abgelaufen. Bitte neu anmelden.",
+    PROJEKT_GESPERRT: "Bitte das Projekt mit dem Passwort neu öffnen.",
+    PROJEKT_FEHLT: "Dieses Projekt gibt es nicht (mehr).",
+    KONFLIKT: "Jemand anderes hat das Projekt inzwischen gespeichert.",
+    PASSWORT_ZU_KURZ: "Das Passwort ist zu kurz.",
+    TITEL_UNGUELTIG: "Bitte einen Projekttitel mit mindestens 2 Zeichen eingeben.",
+    NETZWERK: "Keine Verbindung zur Datenbank. Bitte Internetverbindung prüfen."
+  };
+
+  function fehler(code, hinweis) {
+    const e = new Error(hinweis || FEHLER[code] || code);
+    e.code = code;
+    return e;
+  }
+
+  // ---------------------------------------------------------------
+  // Datenbank-Aufruf
+  // ---------------------------------------------------------------
+  async function api(fn, args) {
+    let res;
+    if (DEMO) {
+      res = Demo.call(fn, args || {});
+    } else {
+      let r;
+      try {
+        const headers = { "Content-Type": "application/json", apikey: CFG.supabaseKey };
+        if (CFG.supabaseKey.startsWith("eyJ")) headers.Authorization = "Bearer " + CFG.supabaseKey;
+        r = await fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, {
+          method: "POST", headers, body: JSON.stringify(args || {})
+        });
+      } catch (e) {
+        throw fehler("NETZWERK");
+      }
+      const text = await r.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+      if (!r.ok) {
+        const code = (data && data.message) || "FEHLER_" + r.status;
+        throw fehler(code, data && data.hint);
+      }
+      res = data;
+    }
+    if (res && typeof res === "object" && !Array.isArray(res) && res.fehler) throw fehler(res.fehler);
+    return res;
+  }
+
+  // ---------------------------------------------------------------
+  // Anmeldung (nur für diesen Browser-Tab; endet beim Schließen)
+  // ---------------------------------------------------------------
+  const KEY = "iag-sitzung";
+  const sitzung = {
+    get() { try { return JSON.parse(sessionStorage.getItem(KEY)) || null; } catch (e) { return null; } },
+    set(s) { sessionStorage.setItem(KEY, JSON.stringify(s)); },
+    clear() { sessionStorage.removeItem(KEY); sessionStorage.removeItem("iag-zugaenge"); }
+  };
+  const zugaenge = {
+    all() { try { return JSON.parse(sessionStorage.getItem("iag-zugaenge")) || {}; } catch (e) { return {}; } },
+    get(id) { return this.all()[id] || null; },
+    set(id, z) { const a = this.all(); a[id] = z; sessionStorage.setItem("iag-zugaenge", JSON.stringify(a)); },
+    del(id) { const a = this.all(); delete a[id]; sessionStorage.setItem("iag-zugaenge", JSON.stringify(a)); }
+  };
+
+  // ---------------------------------------------------------------
+  // Hilfen
+  // ---------------------------------------------------------------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function sichereUrl(u) {
+    u = String(u || "").trim();
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    try { const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; } catch (e) { return ""; }
+  }
+  function datum(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+  function uid() {
+    return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  }
+  const STATUS = [
+    { id: "idee", name: "Idee" },
+    { id: "planung", name: "Planung" },
+    { id: "umsetzung", name: "Umsetzung" },
+    { id: "abschluss", name: "Abschluss" }
+  ];
+  const BEREICHE = ["3D-Druck", "3D-Modellierung", "Lasercutting", "Lasergravur", "Drohnenflug", "Film & Video", "Schülerfirma / Auftrag", "Sonstiges"];
+  function statusName(id) { const s = STATUS.find(x => x.id === id); return s ? s.name : id; }
+
+  // Bild auf dem Gerät verkleinern, bevor es hochgeladen wird
+  function dateiLesen(file) {
+    return new Promise((ok, nein) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.onerror = () => nein(new Error("Die Datei konnte nicht gelesen werden."));
+      r.readAsDataURL(file);
+    });
+  }
+  async function bildVerkleinern(file, max, typ, qualitaet) {
+    if (!file || !/^image\//.test(file.type)) throw new Error("Bitte eine Bilddatei auswählen.");
+    const src = await dateiLesen(file);
+    const img = await new Promise((ok, nein) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => nein(new Error("Dieses Bildformat kann der Browser nicht öffnen. Bitte JPG oder PNG verwenden."));
+      i.src = src;
+    });
+    const w0 = img.naturalWidth || img.width || max, h0 = img.naturalHeight || img.height || max;
+    const f = Math.min(1, max / Math.max(w0, h0));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w0 * f));
+    c.height = Math.max(1, Math.round(h0 * f));
+    const ctx = c.getContext("2d");
+    if (typ === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); }
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL(typ, qualitaet);
+  }
+  async function logoVorbereiten(file) {
+    if (file.type === "image/svg+xml" && file.size < 300000) return dateiLesen(file);
+    const transparent = /png|webp|svg|gif/.test(file.type);
+    let data = await bildVerkleinern(file, 600, transparent ? "image/png" : "image/jpeg", 0.9);
+    if (data.length > 650000) data = await bildVerkleinern(file, 400, transparent ? "image/png" : "image/jpeg", 0.85);
+    if (data.length > 650000) throw new Error("Das Logo ist zu groß. Bitte eine kleinere Datei verwenden.");
+    return data;
+  }
+
+  // ---------------------------------------------------------------
+  // Logo & Name aus den Einstellungen in die Seite übernehmen
+  // ---------------------------------------------------------------
+  let oeffentlichCache = null;
+  async function oeffentlich(neu) {
+    if (!oeffentlichCache || neu) oeffentlichCache = api("iag_oeffentlich").catch(() => ({ einstellungen: {}, projekte: [], offline: true }));
+    return oeffentlichCache;
+  }
+  async function brandingAnwenden() {
+    if (DEMO) {
+      const b = document.createElement("div");
+      b.className = "demo-banner";
+      b.textContent = "Demo-Modus: Noch keine Datenbank verbunden – alles wird nur in diesem Browser gespeichert. (AG-Passwort: demo · Lehrkraft: lehrkraft / demo1234 · Beispielprojekt: 1234)";
+      document.body.prepend(b);
+    }
+    const d = await oeffentlich();
+    const e = d.einstellungen || {};
+    if (e.logo) document.querySelectorAll("[data-iag-logo]").forEach(img => { img.src = e.logo; });
+    if (e.ag_name) document.querySelectorAll("[data-iag-name]").forEach(el => { el.textContent = e.ag_name; });
+    return d;
+  }
+
+  // ---------------------------------------------------------------
+  // DEMO-Speicher (nur zum Ausprobieren ohne Datenbank)
+  // Bildet dieselben Funktionen wie supabase/setup.sql nach.
+  // ---------------------------------------------------------------
+  const Demo = (function () {
+    const LS = "iag-demo-v1";
+    function start() {
+      const pid = uid();
+      return {
+        einstellungen: {},
+        ag_pw: "demo",
+        lehrkraefte: [{ id: uid(), name: "Demo-Lehrkraft", benutzername: "lehrkraft", pw: "demo1234" }],
+        sitzungen: {}, zugaenge: {}, bilder: [],
+        projekte: [{
+          id: pid, titel: "Beispiel: Schlüsselanhänger mit Schullogo", bereich: "Lasergravur", status: "planung",
+          betreuung: "Demo-Lehrkraft", kurzbeschreibung: "Gravierte Holz-Schlüsselanhänger für den Weihnachtsmarkt.",
+          daten: {
+            team: [{ name: "Lena", klasse: "8a", rolle: "Grafik" }, { name: "Tom", klasse: "8b", rolle: "Laser bedienen" }],
+            ziel: "50 Schlüsselanhänger aus Pappelsperrholz mit graviertem Schullogo.",
+            auftrag: "Weihnachtsmarkt der Schule",
+            ablauf: [
+              { id: uid(), text: "Idee und Ziel aufschreiben", wer: "Alle", bis: "", erledigt: true },
+              { id: uid(), text: "Entwurf als Vektorgrafik erstellen", wer: "Lena", bis: "", erledigt: false },
+              { id: uid(), text: "Probestück lasern", wer: "Tom", bis: "", erledigt: false }
+            ],
+            material: [{ id: uid(), was: "Pappelsperrholz 3 mm", menge: "2 Platten", kosten: "8", status: "da" }],
+            logbuch: [], links: [], reflexion: ""
+          },
+          titelbild_id: null, oeffentlich: false, archiviert: false, pw: "1234", version: 1,
+          erstellt: new Date().toISOString(), geaendert: new Date().toISOString()
+        }]
+      };
+    }
+    function laden() { try { return JSON.parse(localStorage.getItem(LS)) || start(); } catch (e) { return start(); } }
+    function sichern(s) {
+      try { localStorage.setItem(LS, JSON.stringify(s)); }
+      catch (e) { throw fehler("SPEICHER_VOLL", "Der Demo-Speicher dieses Browsers ist voll. Bitte Bilder löschen."); }
+    }
+    const rolle = (s, t) => (s.sitzungen[t] || {}).rolle || null;
+    const nurLk = (s, t) => { if (rolle(s, t) !== "lehrkraft") throw fehler("NICHT_ANGEMELDET", "Bitte als Lehrkraft neu anmelden."); };
+    const pruefPw = (p, n) => { if (!p || p.length < (n || 4)) throw fehler("PASSWORT_ZU_KURZ", "Das Passwort braucht mindestens " + (n || 4) + " Zeichen."); };
+    const projAus = (s, z) => { const id = s.zugaenge[z]; if (!id || !s.projekte.find(p => p.id === id)) throw fehler("PROJEKT_GESPERRT"); return id; };
+    const kurz = p => ({ id: p.id, titel: p.titel, bereich: p.bereich, status: p.status, betreuung: p.betreuung,
+      kurzbeschreibung: p.kurzbeschreibung, team_anzahl: (p.daten.team || []).length, oeffentlich: p.oeffentlich,
+      archiviert: p.archiviert, erstellt: p.erstellt, geaendert: p.geaendert });
+    const neuerZugang = (s, id) => { const z = uid(); s.zugaenge[z] = id; return z; };
+
+    const F = {
+      iag_oeffentlich(a, s) {
+        return { einstellungen: s.einstellungen, eingerichtet: true,
+          projekte: s.projekte.filter(p => p.oeffentlich && !p.archiviert).map(p => ({
+            titel: p.titel, bereich: p.bereich, status: p.status, kurzbeschreibung: p.kurzbeschreibung,
+            bild: (s.bilder.find(b => b.id === p.titelbild_id && b.projekt_id === p.id) || {}).daten || null })) };
+      },
+      iag_ag_anmelden(a, s) {
+        if (a.p_passwort !== s.ag_pw) return { fehler: "FALSCHES_PASSWORT" };
+        const t = uid(); s.sitzungen[t] = { rolle: "ag" }; return { token: t, rolle: "ag" };
+      },
+      iag_lehrkraft_anmelden(a, s) {
+        const l = s.lehrkraefte.find(x => x.benutzername.toLowerCase() === String(a.p_benutzername || "").trim().toLowerCase());
+        if (!l || l.pw !== a.p_passwort) return { fehler: "FALSCHES_PASSWORT" };
+        const t = uid(); s.sitzungen[t] = { rolle: "lehrkraft", lk: l.id }; return { token: t, rolle: "lehrkraft", name: l.name };
+      },
+      iag_abmelden(a, s) { delete s.sitzungen[a.p_token]; return { ok: true }; },
+      iag_sitzung(a, s) {
+        const x = s.sitzungen[a.p_token];
+        return { rolle: x ? x.rolle : null, name: x && x.lk ? (s.lehrkraefte.find(l => l.id === x.lk) || {}).name : null };
+      },
+      iag_projekte_liste(a, s) {
+        const r = rolle(s, a.p_token); if (!r) throw fehler("NICHT_ANGEMELDET");
+        return s.projekte.filter(p => r === "lehrkraft" || !p.archiviert)
+          .sort((x, y) => (x.archiviert - y.archiviert) || (y.geaendert > x.geaendert ? 1 : -1)).map(kurz);
+      },
+      iag_projekt_anlegen(a, s) {
+        if (!rolle(s, a.p_token)) throw fehler("NICHT_ANGEMELDET");
+        if (!a.p_titel || a.p_titel.trim().length < 2) throw fehler("TITEL_UNGUELTIG");
+        pruefPw(a.p_passwort);
+        const p = { id: uid(), titel: a.p_titel.trim(), bereich: a.p_bereich || "Sonstiges", status: "idee", betreuung: a.p_betreuung || "",
+          kurzbeschreibung: "", daten: { team: [], ablauf: [], material: [], logbuch: [], links: [] }, titelbild_id: null,
+          oeffentlich: false, archiviert: false, pw: a.p_passwort, version: 1, erstellt: new Date().toISOString(), geaendert: new Date().toISOString() };
+        s.projekte.push(p);
+        return { id: p.id, zugang: neuerZugang(s, p.id) };
+      },
+      iag_projekt_oeffnen(a, s) {
+        const r = rolle(s, a.p_token); if (!r) throw fehler("NICHT_ANGEMELDET");
+        const p = s.projekte.find(x => x.id === a.p_projekt && (r === "lehrkraft" || !x.archiviert));
+        if (!p) throw fehler("PROJEKT_FEHLT");
+        if (r !== "lehrkraft" && a.p_passwort !== p.pw) return { fehler: "FALSCHES_PASSWORT" };
+        return { zugang: neuerZugang(s, p.id) };
+      },
+      iag_projekt_laden(a, s) {
+        const id = projAus(s, a.p_zugang); const p = s.projekte.find(x => x.id === id);
+        const { pw, ...rest } = p;
+        return Object.assign(JSON.parse(JSON.stringify(rest)), { bilder: s.bilder.filter(b => b.projekt_id === id) });
+      },
+      iag_projekt_speichern(a, s) {
+        const id = projAus(s, a.p_zugang); const p = s.projekte.find(x => x.id === id); const f = a.p_felder || {};
+        if (p.version !== a.p_version) return { fehler: "KONFLIKT" };
+        if (!f.titel || f.titel.trim().length < 2) throw fehler("TITEL_UNGUELTIG");
+        Object.assign(p, { titel: f.titel.trim().slice(0, 120), bereich: f.bereich || "Sonstiges",
+          status: STATUS.some(x => x.id === f.status) ? f.status : "idee", betreuung: f.betreuung || "",
+          kurzbeschreibung: (f.kurzbeschreibung || "").slice(0, 400), daten: f.daten || {},
+          titelbild_id: s.bilder.some(b => b.id === f.titelbild_id && b.projekt_id === id) ? f.titelbild_id : null,
+          version: p.version + 1, geaendert: new Date().toISOString() });
+        return { version: p.version };
+      },
+      iag_bild_hinzufuegen(a, s) {
+        const id = projAus(s, a.p_zugang);
+        if (s.bilder.filter(b => b.projekt_id === id).length >= 20) throw fehler("ZU_VIELE_BILDER", "Höchstens 20 Bilder pro Projekt.");
+        const b = { id: uid(), projekt_id: id, daten: a.p_daten, beschriftung: a.p_beschriftung || "", erstellt: new Date().toISOString() };
+        s.bilder.push(b); return { id: b.id };
+      },
+      iag_bild_loeschen(a, s) {
+        const id = projAus(s, a.p_zugang);
+        s.bilder = s.bilder.filter(b => !(b.id === a.p_bild && b.projekt_id === id));
+        const p = s.projekte.find(x => x.id === id); if (p.titelbild_id === a.p_bild) p.titelbild_id = null;
+        return { ok: true };
+      },
+      iag_projekt_passwort_aendern(a, s) {
+        const id = projAus(s, a.p_zugang); pruefPw(a.p_neu); s.projekte.find(x => x.id === id).pw = a.p_neu; return { ok: true };
+      },
+      iag_v_einstellungen_setzen(a, s) { nurLk(s, a.p_token); Object.assign(s.einstellungen, a.p_werte); return { ok: true }; },
+      iag_v_ag_passwort_setzen(a, s) {
+        nurLk(s, a.p_token); pruefPw(a.p_neu); s.ag_pw = a.p_neu;
+        Object.keys(s.sitzungen).forEach(t => { if (s.sitzungen[t].rolle === "ag") delete s.sitzungen[t]; });
+        return { ok: true };
+      },
+      iag_v_projekt_setzen(a, s) {
+        nurLk(s, a.p_token); const p = s.projekte.find(x => x.id === a.p_projekt);
+        if (p) { if (a.p_archiviert != null) p.archiviert = a.p_archiviert; if (a.p_oeffentlich != null) p.oeffentlich = a.p_oeffentlich; }
+        return { ok: true };
+      },
+      iag_v_projekt_passwort(a, s) {
+        nurLk(s, a.p_token); pruefPw(a.p_neu); const p = s.projekte.find(x => x.id === a.p_projekt); if (p) p.pw = a.p_neu; return { ok: true };
+      },
+      iag_v_projekt_loeschen(a, s) {
+        nurLk(s, a.p_token); s.projekte = s.projekte.filter(x => x.id !== a.p_projekt);
+        s.bilder = s.bilder.filter(b => b.projekt_id !== a.p_projekt); return { ok: true };
+      },
+      iag_v_lehrkraefte(a, s) {
+        nurLk(s, a.p_token); const ich = s.sitzungen[a.p_token].lk;
+        return s.lehrkraefte.map(l => ({ id: l.id, name: l.name, benutzername: l.benutzername, ich: l.id === ich }));
+      },
+      iag_v_lehrkraft_anlegen(a, s) {
+        nurLk(s, a.p_token); pruefPw(a.p_passwort, 8);
+        if (!a.p_name || !a.p_benutzername || a.p_benutzername.trim().length < 3) throw fehler("ANGABEN_FEHLEN", "Name und Benutzername (mind. 3 Zeichen) angeben.");
+        if (s.lehrkraefte.some(l => l.benutzername.toLowerCase() === a.p_benutzername.trim().toLowerCase())) throw fehler("BENUTZER_VORHANDEN", "Diesen Benutzernamen gibt es schon.");
+        s.lehrkraefte.push({ id: uid(), name: a.p_name.trim(), benutzername: a.p_benutzername.trim(), pw: a.p_passwort }); return { ok: true };
+      },
+      iag_v_lehrkraft_passwort(a, s) {
+        nurLk(s, a.p_token); pruefPw(a.p_neu, 8); const l = s.lehrkraefte.find(x => x.id === a.p_id); if (l) l.pw = a.p_neu; return { ok: true };
+      },
+      iag_v_lehrkraft_entfernen(a, s) {
+        nurLk(s, a.p_token);
+        if (s.sitzungen[a.p_token].lk === a.p_id) throw fehler("NICHT_SICH_SELBST", "Du kannst dich nicht selbst entfernen.");
+        s.lehrkraefte = s.lehrkraefte.filter(x => x.id !== a.p_id); return { ok: true };
+      }
+    };
+    return {
+      call(fn, args) {
+        if (!F[fn]) throw fehler("UNBEKANNT", "Unbekannte Funktion " + fn);
+        const s = laden();
+        const r = F[fn](args, s);
+        sichern(s);
+        return JSON.parse(JSON.stringify(r));
+      }
+    };
+  })();
+
+  window.IAG = { DEMO, api, sitzung, zugaenge, esc, sichereUrl, datum, uid, STATUS, BEREICHE, statusName,
+    bildVerkleinern, logoVorbereiten, oeffentlich, brandingAnwenden, FEHLER };
+})();
