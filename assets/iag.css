@@ -36,10 +36,12 @@ img { max-width: 100%; }
 .nav a { padding: 8px 12px; border-radius: 10px; color: #3c4445; font-size: .92rem; font-weight: 750; text-decoration: none; }
 .nav a:hover { background: #e9ecea; }
 .nav a[aria-current="page"] { background: var(--teal-soft); color: #005e71; }
+.school-logo { display: block; flex: 0 0 auto; height: 54px; width: auto; border-radius: 6px; }
 @media (max-width: 640px) {
   .site-header .wrap { min-height: 0; padding-block: 8px; gap: 6px; }
   .brand img { width: 40px; height: 40px; }
-  .nav { width: 100%; margin-left: 0; justify-content: space-between; }
+  .nav { width: 100%; margin-left: 0; justify-content: space-between; order: 2; }
+  .school-logo { order: 1; margin-left: auto; height: 42px; }
   .nav a { padding: 7px 8px; font-size: .84rem; }
 }
 
