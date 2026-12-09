@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f5">
-  <title>Wunschzettel &amp; Bestellung · innovativ AG</title>
+  <title>Wunschzettel &amp; Bestellung · Innovativ AG</title>
   <link rel="stylesheet" href="assets/iag.css">
   <style>
     :root {
@@ -250,7 +250,7 @@
               </div>
               <div class="kind-hint" id="hint-idea" hidden>
                 <strong>💡 Noch eine Idee im Kopf?</strong>
-                <p>Die innovativ AG freut sich über Vorschläge für Schülerinnen, Schüler, Lehrkräfte und ganze Klassen. Gute Ideen dürfen ruhig größer sein als ein Taschenrechner.</p>
+                <p>Die Innovativ AG freut sich über Vorschläge für Schülerinnen, Schüler, Lehrkräfte und ganze Klassen. Gute Ideen dürfen ruhig größer sein als ein Taschenrechner.</p>
               </div>
               <span class="help" id="request-kind-help">Bitte mindestens eine Möglichkeit auswählen.</span>
             </fieldset>
@@ -369,7 +369,7 @@
           <div class="abschluss form-grid">
             <label class="consent field full">
               <input id="privacy-consent" name="privacy-consent" type="checkbox" required>
-              <span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung dieser Anfrage an die innovativ AG übermittelt werden. Ich trage nur Informationen ein, die dafür notwendig sind. *</span>
+              <span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung dieser Anfrage an die Innovativ AG übermittelt werden. Ich trage nur Informationen ein, die dafür notwendig sind. *</span>
             </label>
 
             <div class="privacy-note field full">
@@ -403,7 +403,7 @@
     </section>
   </main>
 
-  <footer class="wrap">innovativ AG · Gemeinsam machen wir den Schulalltag ein Stück praktischer.</footer>
+  <footer class="wrap">Innovativ AG · Gemeinsam machen wir den Schulalltag ein Stück praktischer.<span class="rechtliches" hidden> · <a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span></footer>
 
   <script>
     const recipient = "bickel.julian@schulverbund-bad-saulgau.de";
@@ -462,7 +462,7 @@
     function buildEmailBody() {
       const selectedKinds = [...form.querySelectorAll('input[name="request-kind"]:checked')].map(input => input.value);
       const details = [
-        "Neue Anfrage an die innovativ AG",
+        "Neue Anfrage an die Innovativ AG",
         "",
         `Anfragende Person: ${fieldValue("full-name")}`,
         `Anfrage als: ${fieldValue("requester-type")}`,
@@ -504,7 +504,7 @@
         return;
       }
 
-      const subject = `Anfrage innovativ AG – ${fieldValue("requester-type")} – ${fieldValue("full-name")}`;
+      const subject = `Anfrage Innovativ AG – ${fieldValue("requester-type")} – ${fieldValue("full-name")}`;
       const body = buildEmailBody();
       const mailto = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 

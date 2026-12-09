@@ -17,3 +17,14 @@ window.IAG_CONFIG = {
   supabaseUrl: "https://pxfrgrrdruhvadpwezex.supabase.co",
   supabaseKey: "sb_publishable_iW4TGz0vz86fb16yH_tIoA_eJAIYgbV"
 };
+
+// =====================================================================
+// Impressum und Datenschutz (Pflicht für öffentliche Webseiten)
+// Hier die Adressen der Seiten des Schulverbunds eintragen, z. B.
+//   impressum: "https://www.beispiel-schule.de/impressum"
+// Solange die Felder leer sind, werden die Links nicht angezeigt.
+// =====================================================================
+window.IAG_RECHTLICHES = {
+  impressum: "",
+  datenschutz: ""
+};
