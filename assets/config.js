@@ -14,6 +14,6 @@
 // Alles wird nur im eigenen Browser gespeichert (zum Ausprobieren).
 // =====================================================================
 window.IAG_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: ""
+  supabaseUrl: "https://pxfrgrrdruhvadpwezex.supabase.co",
+  supabaseKey: "sb_publishable_iW4TGz0vz86fb16yH_tIoA_eJAIYgbV"
 };
