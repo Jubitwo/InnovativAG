@@ -31,6 +31,9 @@
     }
     .wrap { width: min(1060px, calc(100% - 36px)); margin-inline: auto; }
     .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding-block: 8px; }
+    .back-link { margin: 0; padding-top: 10px; font-size: .86rem; font-weight: 750; }
+    .back-link a { color: #005e71; text-decoration: none; }
+    .back-link a:hover { text-decoration: underline; }
     .brand { display: inline-flex; align-items: center; text-decoration: none; }
     .brand img { display: block; width: 92px; height: 92px; object-fit: contain; mix-blend-mode: multiply; }
     .school-logo { display: block; width: 170px; max-height: 100px; object-fit: contain; }
@@ -135,8 +138,9 @@
   </style>
 </head>
 <body>
+  <p class="wrap back-link"><a href="index.html">← Zur Startseite der Innovativ AG</a></p>
   <header class="wrap topbar">
-    <a class="brand" href="#" aria-label="innovativ AG Startseite">
+    <a class="brand" href="index.html" aria-label="Zur Startseite der Innovativ AG">
       <img src="images/Logo%202.jpg" alt="Logo der innovativ AG">
     </a>
     <span class="top-note">Gute Ideen? Wir gravieren sie. Naja – manche davon.</span>
