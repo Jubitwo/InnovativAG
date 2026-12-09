@@ -9,7 +9,8 @@
   <link rel="icon" href="images/Logo%202.jpg">
   <link rel="stylesheet" href="assets/iag.css">
   <style>
-    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("images/schullogo-transparent.png") center 58% / min(86vw, 820px) auto no-repeat; opacity: .045; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("images/schullogo-faehnchen.svg") right -6vw center / auto min(92vh, 900px) no-repeat; opacity: .09; }
+    @media (max-width: 720px) { body::before { background-position: right -18vw center; background-size: auto 70vh; opacity: .08; } }
     .button.gross { min-height: 54px; padding: 0 26px; font-size: 1.08rem; box-shadow: 0 8px 22px rgb(168 77 8 / 28%); }
     .bestell-band { display: grid; grid-template-columns: 1.25fr .75fr; gap: 26px; padding: clamp(22px, 4vw, 36px); border-radius: 24px; background: linear-gradient(135deg, #a84d08 0%, #df741c 100%); color: #fff; box-shadow: 0 18px 40px rgb(168 77 8 / 22%); }
     .bestell-band h2 { color: #fff; }
@@ -131,7 +132,7 @@
         </div>
         <div class="card" id="termine-karte" hidden>
           <p class="eyebrow">Termine</p>
-          <h2>Wann wir uns treffen</h2>
+          <h2>Unsere AG findet immer statt</h2>
           <p class="pre" id="termine"></p>
         </div>
       </div>
