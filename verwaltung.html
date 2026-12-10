@@ -15,6 +15,21 @@
     .tabs button { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #3c4445; font-weight: 750; cursor: pointer; }
     .tabs button[aria-selected="true"] { border-color: var(--teal); background: var(--teal); color: #fff; }
     .panel:not(.aktiv) { display: none; }
+    .kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .kennzahl { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfb; }
+    .kennzahl span { display: block; color: var(--muted); font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+    .kennzahl strong { font-size: 1.35rem; }
+    .plus { color: var(--green); } .minus { color: var(--red); }
+    .betrag { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tr.ausgetreten td { color: var(--muted); }
+    .status-wahl { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .status-wahl button { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #3c4445; font-weight: 750; cursor: pointer; }
+    .status-wahl button[aria-pressed="true"][data-s="anwesend"] { background: var(--green); border-color: var(--green); color: #fff; }
+    .status-wahl button[aria-pressed="true"][data-s="entschuldigt"] { background: #b98500; border-color: #b98500; color: #fff; }
+    .status-wahl button[aria-pressed="true"][data-s="fehlt"] { background: var(--red); border-color: var(--red); color: #fff; }
+    .formzeile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
+    .formzeile .breit { grid-column: span 2; }
+    @media (max-width: 760px) { .kennzahlen { grid-template-columns: 1fr; } .formzeile { grid-template-columns: 1fr 1fr; } .formzeile .breit { grid-column: 1 / -1; } }
     .panel { display: grid; gap: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -65,6 +80,9 @@
       </div>
       <div class="tabs" role="tablist" id="tabs">
         <button type="button" role="tab" data-tab="projekte" aria-selected="true">Projekte</button>
+        <button type="button" role="tab" data-tab="mitglieder" aria-selected="false">Mitglieder</button>
+        <button type="button" role="tab" data-tab="anwesenheit" aria-selected="false">Anwesenheit</button>
+        <button type="button" role="tab" data-tab="finanzen" aria-selected="false">Einnahmen &amp; Ausgaben</button>
         <button type="button" role="tab" data-tab="startseite" aria-selected="false">Startseite &amp; Logo</button>
         <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort</button>
         <button type="button" role="tab" data-tab="lehrkraefte" aria-selected="false">Lehrkräfte</button>
@@ -136,6 +154,81 @@
         </form>
       </div>
 
+      <!-- Mitglieder -->
+      <div class="panel card" id="panel-mitglieder">
+        <h2>Mitglieder der AG</h2>
+        <p class="muted small">Nur für Lehrkräfte sichtbar. Ausgetretene Mitglieder bleiben für die Anwesenheits-Statistik erhalten; „Löschen“ entfernt auch ihre Anwesenheit.</p>
+        <form id="m-form" style="display:grid;gap:12px">
+          <h3 id="m-form-titel">Mitglied hinzufügen</h3>
+          <div class="formzeile">
+            <div class="field"><label for="m-vorname">Vorname *</label><input id="m-vorname" required maxlength="60"></div>
+            <div class="field"><label for="m-nachname">Nachname</label><input id="m-nachname" maxlength="60"></div>
+            <div class="field"><label for="m-klasse">Klasse</label><input id="m-klasse" maxlength="20" placeholder="z. B. 8a"></div>
+            <div class="field"><label for="m-eintritt">Eintritt</label><input id="m-eintritt" type="date"></div>
+            <div class="field breit"><label for="m-rolle">Rolle (optional)</label><input id="m-rolle" maxlength="80" list="rollen" placeholder="z. B. Firmenleitung, Kasse"></div>
+            <label class="row" style="gap:8px;font-weight:600" id="m-aktiv-wrap" hidden><input type="checkbox" id="m-aktiv" checked> noch aktiv in der AG</label>
+          </div>
+          <datalist id="rollen"><option>Firmenleitung</option><option>Kasse</option><option>Marketing</option><option>Technik</option></datalist>
+          <div class="row"><button class="button secondary" type="submit" id="m-ok">Hinzufügen</button><button class="button ghost" type="button" id="m-abbrechen" hidden>Abbrechen</button></div>
+        </form>
+        <div class="row" style="justify-content:space-between"><strong id="m-anzahl"></strong><label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="m-alle"> Ausgetretene anzeigen</label></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Name</th><th>Klasse</th><th>Rolle</th><th>Eintritt</th><th>Aktionen</th></tr></thead>
+          <tbody id="m-tabelle"></tbody>
+        </table></div>
+      </div>
+
+      <!-- Anwesenheit -->
+      <div class="panel card" id="panel-anwesenheit">
+        <h2>Anwesenheit</h2>
+        <div class="row" style="align-items:end">
+          <div class="field"><label for="a-datum">AG-Termin</label><input id="a-datum" type="date"></div>
+          <button class="button ghost small" type="button" id="a-alle">Alle anwesend</button>
+        </div>
+        <p class="help">Antippen speichert sofort. Nochmal antippen hebt die Auswahl auf.</p>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Name</th><th>Klasse</th><th>Status</th></tr></thead>
+          <tbody id="a-tabelle"></tbody>
+        </table></div>
+        <p class="small" id="a-stand" role="status"></p>
+        <h3 style="margin-top:10px">Übersicht</h3>
+        <p class="muted small" id="a-termine"></p>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Name</th><th>Klasse</th><th>anwesend</th><th>entschuldigt</th><th>fehlt</th><th>Quote</th></tr></thead>
+          <tbody id="a-uebersicht"></tbody>
+        </table></div>
+        <div class="row"><button class="button ghost small" type="button" id="a-export">Anwesenheit als Excel-Datei (CSV)</button></div>
+      </div>
+
+      <!-- Finanzen -->
+      <div class="panel card" id="panel-finanzen">
+        <h2>Einnahmen &amp; Ausgaben</h2>
+        <div class="kennzahlen">
+          <div class="kennzahl"><span>Einnahmen</span><strong class="plus" id="f-ein"></strong></div>
+          <div class="kennzahl"><span>Ausgaben</span><strong class="minus" id="f-aus"></strong></div>
+          <div class="kennzahl"><span>Kassenstand</span><strong id="f-stand"></strong></div>
+        </div>
+        <form id="f-form" style="display:grid;gap:12px">
+          <h3 id="f-form-titel">Neuer Eintrag</h3>
+          <div class="formzeile">
+            <div class="field"><label for="f-art">Art *</label><select id="f-art"><option value="ausgabe">Ausgabe</option><option value="einnahme">Einnahme</option></select></div>
+            <div class="field"><label for="f-datum">Datum *</label><input id="f-datum" type="date" required></div>
+            <div class="field"><label for="f-betrag">Betrag in € *</label><input id="f-betrag" inputmode="decimal" required placeholder="z. B. 12,50"></div>
+            <div class="field"><label for="f-kategorie">Kategorie</label><input id="f-kategorie" list="kategorien" maxlength="60"></div>
+            <div class="field breit"><label for="f-beschreibung">Beschreibung *</label><input id="f-beschreibung" required maxlength="200" placeholder="z. B. Pappelsperrholz 3 mm, 10 Platten"></div>
+            <div class="field breit"><label for="f-projekt">Projekt / Auftrag</label><select id="f-projekt"><option value="">– kein Projekt –</option></select></div>
+            <div class="field breit"><label for="f-beleg">Belegfoto</label><input id="f-beleg" type="file" accept="image/*"><span class="help" id="f-beleg-info">Kassenbon oder Quittung fotografieren (wird verkleinert).</span></div>
+          </div>
+          <datalist id="kategorien"><option>Material</option><option>Werkzeug</option><option>Verkauf</option><option>Auftrag</option><option>Spende</option><option>Sonstiges</option></datalist>
+          <div class="row"><button class="button secondary" type="submit" id="f-ok">Eintragen</button><button class="button ghost" type="button" id="f-abbrechen" hidden>Abbrechen</button></div>
+        </form>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Datum</th><th>Beschreibung</th><th class="betrag">Einnahme</th><th class="betrag">Ausgabe</th><th class="betrag">Kassenstand</th><th>Aktionen</th></tr></thead>
+          <tbody id="f-tabelle"></tbody>
+        </table></div>
+        <div class="row"><button class="button ghost small" type="button" id="f-export">Liste als Excel-Datei (CSV)</button></div>
+      </div>
+
       <!-- Hilfe -->
       <div class="panel card" id="panel-hilfe">
         <h2>Hilfe &amp; FAQ</h2>
@@ -147,11 +240,16 @@
           <p><strong>Wo liegen die Daten?</strong> In der Supabase-Datenbank, die bei der Einrichtung angelegt wurde (Region Frankfurt). Passwörter werden nur verschlüsselt (als Hash) gespeichert.</p>
           <p><strong>Wie lange bleibt man angemeldet?</strong> Lehrkräfte 8 Stunden, Schüler 12 Stunden – oder bis der Browser-Tab geschlossen wird.</p>
           <p><strong>Zu viele falsche Passwörter?</strong> Nach mehreren Fehlversuchen wird die Anmeldung für 15 Minuten gesperrt (AG-Passwort: 30 Versuche, Projekt bzw. Lehrkraft: 10 Versuche).</p>
+          <p><strong>Mitglieder:</strong> Vor- und Nachname, Klasse, Rolle und Eintritt. Wer die AG verlässt, wird mit „Bearbeiten“ → „noch aktiv“ abgehakt; die Anwesenheit bleibt dann für die Statistik erhalten.</p>
+          <p><strong>Anwesenheit:</strong> Termin wählen (vorausgefüllt mit dem aktuellen bzw. letzten Mittwoch) und pro Person anwesend, entschuldigt oder fehlt antippen – es wird sofort gespeichert. Die Übersicht zeigt die Quote je Person; „Excel-Datei“ lädt alle Termine als Tabelle herunter.</p>
+          <p><strong>Einnahmen &amp; Ausgaben:</strong> Jede Buchung mit Datum, Betrag, Beschreibung, optional Kategorie, Projekt und Belegfoto. Der Kassenstand wird automatisch berechnet. „Excel-Datei“ erzeugt eine Liste für Abrechnung oder Schulleitung.</p>
           <p><strong>Und das Bestellformular?</strong> Es ist unverändert unter „Bestellung“ erreichbar und öffnet wie bisher eine vorbereitete E-Mail.</p>
         </div>
       </div>
     </section>
   </main>
+
+  <dialog id="d-beleg" aria-label="Beleg"><div class="dialog-body"><img id="beleg-img" alt="Beleg" style="width:100%;max-height:75vh;object-fit:contain;background:#f0f0f0;border-radius:10px"><button class="button ghost small" type="button" onclick="this.closest('dialog').close()">Schließen</button></div></dialog>
 
   <dialog id="d-pw" aria-labelledby="d-pw-t">
     <form method="dialog" id="pw-form">
@@ -201,6 +299,9 @@
       document.querySelectorAll(".panel").forEach(p => p.classList.toggle("aktiv", p.id === "panel-" + b.dataset.tab));
       $("#msg").textContent = "";
       if (b.dataset.tab === "lehrkraefte") lehrkraefteLaden();
+      if (b.dataset.tab === "mitglieder") mitgliederLaden();
+      if (b.dataset.tab === "anwesenheit") anwesenheitLaden();
+      if (b.dataset.tab === "finanzen") finanzenLaden();
     });
 
     // ---------- Projekte ----------
@@ -333,6 +434,232 @@
         await api("iag_v_lehrkraft_anlegen", { p_token: token(), p_name: $("#lk-name").value, p_benutzername: $("#lk-user").value, p_passwort: $("#lk-pw").value });
         ev.target.reset(); meldung("Lehrkraft hinzugefügt. Bitte Benutzername und Startpasswort persönlich weitergeben.", true); lehrkraefteLaden();
       } catch (e) { fehler(e); }
+    });
+
+    // ---------- Hilfen für Listen ----------
+    const euro = n => Number(n || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+    const heute = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+    function letzterMittwoch() {
+      const d = new Date(); const diff = (d.getDay() - 3 + 7) % 7; d.setDate(d.getDate() - diff);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10);
+    }
+    function csvHerunterladen(name, zeilen) {
+      const feld = v => { v = v == null ? "" : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const text = "﻿" + zeilen.map(z => z.map(feld).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+      a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    const zahlDE = n => Number(n || 0).toFixed(2).replace(".", ",");
+    const nameVon = m => (m.vorname + " " + (m.nachname || "")).trim();
+
+    // ---------- Mitglieder ----------
+    let mitglieder = [], mBearbeiten = null;
+    async function mitgliederLaden() {
+      try { mitglieder = await api("iag_v_mitglieder", { p_token: token() }); mitgliederZeichnen(); } catch (e) { fehler(e); }
+    }
+    function mitgliederZeichnen() {
+      const alle = $("#m-alle").checked;
+      const l = mitglieder.filter(m => alle || m.aktiv);
+      $("#m-anzahl").textContent = mitglieder.filter(m => m.aktiv).length + " aktive Mitglieder";
+      $("#m-tabelle").innerHTML = l.length ? l.map(m => `
+        <tr class="${m.aktiv ? "" : "ausgetreten"}">
+          <td><strong>${esc(nameVon(m))}</strong>${m.aktiv ? "" : ' <span class="badge archiv">ausgetreten</span>'}</td>
+          <td data-l="Klasse">${esc(m.klasse)}</td>
+          <td data-l="Rolle">${esc(m.rolle)}</td>
+          <td data-l="Eintritt">${esc(datum(m.eintritt))}</td>
+          <td><div class="row"><button class="button ghost small" data-m="bearbeiten" data-id="${esc(m.id)}">Bearbeiten</button><button class="button danger small" data-m="loeschen" data-id="${esc(m.id)}">Löschen</button></div></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="muted">Noch keine Mitglieder eingetragen.</td></tr>`;
+    }
+    $("#m-alle").addEventListener("change", mitgliederZeichnen);
+    function mFormLeeren() {
+      mBearbeiten = null; $("#m-form").reset(); $("#m-aktiv").checked = true;
+      $("#m-form-titel").textContent = "Mitglied hinzufügen"; $("#m-ok").textContent = "Hinzufügen";
+      $("#m-abbrechen").hidden = true; $("#m-aktiv-wrap").hidden = true;
+    }
+    $("#m-abbrechen").addEventListener("click", mFormLeeren);
+    $("#m-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try {
+        await api("iag_v_mitglied_speichern", { p_token: token(), p_id: mBearbeiten, p_daten: {
+          vorname: $("#m-vorname").value, nachname: $("#m-nachname").value, klasse: $("#m-klasse").value,
+          rolle: $("#m-rolle").value, eintritt: $("#m-eintritt").value, aktiv: $("#m-aktiv").checked } });
+        meldung(mBearbeiten ? "Mitglied geändert." : "Mitglied hinzugefügt.", true);
+        mFormLeeren(); await mitgliederLaden(); $("#m-vorname").focus();
+      } catch (e) { fehler(e); }
+    });
+    $("#m-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-m]"); if (!b) return;
+      const m = mitglieder.find(x => x.id === b.dataset.id);
+      if (b.dataset.m === "bearbeiten") {
+        mBearbeiten = m.id;
+        $("#m-vorname").value = m.vorname; $("#m-nachname").value = m.nachname; $("#m-klasse").value = m.klasse;
+        $("#m-rolle").value = m.rolle; $("#m-eintritt").value = m.eintritt || ""; $("#m-aktiv").checked = m.aktiv;
+        $("#m-form-titel").textContent = "Mitglied bearbeiten: " + nameVon(m); $("#m-ok").textContent = "Änderung speichern";
+        $("#m-abbrechen").hidden = false; $("#m-aktiv-wrap").hidden = false;
+        $("#m-form").scrollIntoView({ behavior: "smooth", block: "start" }); $("#m-vorname").focus();
+      } else if (confirm(`${nameVon(m)} endgültig löschen? Auch die Anwesenheit dieser Person wird gelöscht.\nTipp: Bei „Bearbeiten“ kann man stattdessen „noch aktiv“ abhaken.`)) {
+        try { await api("iag_v_mitglied_loeschen", { p_token: token(), p_id: m.id }); meldung("Mitglied gelöscht.", true); mitgliederLaden(); }
+        catch (e) { fehler(e); }
+      }
+    });
+
+    // ---------- Anwesenheit ----------
+    let anwesenheit = [];
+    async function anwesenheitLaden() {
+      if (!$("#a-datum").value) $("#a-datum").value = letzterMittwoch();
+      try {
+        anwesenheit = await api("iag_v_anwesenheit", { p_token: token(), p_datum: $("#a-datum").value });
+        anwesenheitZeichnen();
+        uebersichtLaden();
+      } catch (e) { fehler(e); }
+    }
+    function anwesenheitZeichnen() {
+      const st = [["anwesend", "anwesend"], ["entschuldigt", "entschuldigt"], ["fehlt", "fehlt"]];
+      $("#a-tabelle").innerHTML = anwesenheit.length ? anwesenheit.map(a => `
+        <tr><td><strong>${esc(nameVon(a))}</strong></td><td data-l="Klasse">${esc(a.klasse)}</td>
+        <td><div class="status-wahl" role="group" aria-label="Status ${esc(nameVon(a))}">${st.map(([k, n]) => `<button type="button" data-s="${k}" data-id="${esc(a.mitglied_id)}" aria-pressed="${a.status === k}">${n}</button>`).join("")}</div></td></tr>`).join("")
+        : `<tr><td colspan="3" class="muted">Noch keine aktiven Mitglieder – bitte zuerst unter „Mitglieder“ eintragen.</td></tr>`;
+      const n = anwesenheit.filter(a => a.status === "anwesend").length;
+      $("#a-stand").textContent = anwesenheit.length ? `${n} von ${anwesenheit.length} anwesend · ${anwesenheit.filter(a => !a.status).length} noch nicht erfasst` : "";
+    }
+    async function statusSetzen(eintraege) {
+      try {
+        await api("iag_v_anwesenheit_setzen", { p_token: token(), p_datum: $("#a-datum").value, p_eintraege: eintraege });
+        eintraege.forEach(e => { const a = anwesenheit.find(x => x.mitglied_id === e.mitglied_id); if (a) a.status = e.status || null; });
+        anwesenheitZeichnen(); uebersichtLaden();
+      } catch (e) { fehler(e); }
+    }
+    $("#a-datum").addEventListener("change", anwesenheitLaden);
+    $("#a-tabelle").addEventListener("click", ev => {
+      const b = ev.target.closest("button[data-s]"); if (!b) return;
+      const a = anwesenheit.find(x => x.mitglied_id === b.dataset.id);
+      statusSetzen([{ mitglied_id: a.mitglied_id, status: a.status === b.dataset.s ? "" : b.dataset.s }]);
+    });
+    $("#a-alle").addEventListener("click", () => {
+      const offen = anwesenheit.filter(a => !a.status);
+      if (!offen.length) { meldung("Alle sind bereits erfasst.", true); return; }
+      statusSetzen(offen.map(a => ({ mitglied_id: a.mitglied_id, status: "anwesend" })));
+    });
+    let uebersicht = null;
+    async function uebersichtLaden() {
+      try {
+        uebersicht = await api("iag_v_anwesenheit_uebersicht", { p_token: token() });
+        $("#a-termine").textContent = uebersicht.termine.length ? `${uebersicht.termine.length} erfasste Termine, zuletzt am ${datum(uebersicht.termine[0])}.` : "Noch keine Termine erfasst.";
+        $("#a-uebersicht").innerHTML = uebersicht.mitglieder.filter(m => m.aktiv || (m.anwesend + m.entschuldigt + m.fehlt)).map(m => {
+          const erfasst = m.anwesend + m.entschuldigt + m.fehlt;
+          return `<tr class="${m.aktiv ? "" : "ausgetreten"}"><td>${esc(nameVon(m))}</td><td data-l="Klasse">${esc(m.klasse)}</td>
+            <td data-l="anwesend">${m.anwesend}</td><td data-l="entschuldigt">${m.entschuldigt}</td><td data-l="fehlt">${m.fehlt}</td>
+            <td data-l="Quote">${erfasst ? Math.round(m.anwesend / erfasst * 100) + " %" : "–"}</td></tr>`;
+        }).join("");
+      } catch (e) { fehler(e); }
+    }
+    $("#a-export").addEventListener("click", () => {
+      if (!uebersicht || !uebersicht.termine.length) { meldung("Noch keine Anwesenheit erfasst.", false); return; }
+      const termine = [...uebersicht.termine].sort();
+      const kurz = { anwesend: "a", entschuldigt: "e", fehlt: "f" };
+      const zeilen = [["Nachname", "Vorname", "Klasse", ...termine.map(t => datum(t)), "anwesend", "entschuldigt", "fehlt"]];
+      uebersicht.mitglieder.forEach(m => {
+        const st = termine.map(t => { const e = uebersicht.eintraege.find(x => x.mitglied_id === m.id && x.datum === t); return e ? kurz[e.status] : ""; });
+        if (!m.aktiv && st.every(x => !x)) return;
+        zeilen.push([m.nachname, m.vorname, m.klasse, ...st, m.anwesend, m.entschuldigt, m.fehlt]);
+      });
+      zeilen.push([]); zeilen.push(["a = anwesend, e = entschuldigt, f = fehlt"]);
+      csvHerunterladen("Anwesenheit_Innovativ_AG_" + heute() + ".csv", zeilen);
+    });
+
+    // ---------- Einnahmen & Ausgaben ----------
+    let finanzen = [], fBearbeiten = null, fBeleg;   // fBeleg: undefined = unverändert, "" = entfernen, data:... = neu
+    async function finanzenLaden() {
+      if (!$("#f-datum").value) $("#f-datum").value = heute();
+      try {
+        const [f, p] = await Promise.all([api("iag_v_finanzen", { p_token: token() }), api("iag_projekte_liste", { p_token: token() })]);
+        finanzen = f;
+        const sel = $("#f-projekt"), alt = sel.value;
+        sel.innerHTML = '<option value="">– kein Projekt –</option>' + p.map(x => `<option value="${esc(x.id)}">${esc(x.titel)}${x.archiviert ? " (archiviert)" : ""}</option>`).join("");
+        sel.value = alt;
+        finanzenZeichnen();
+      } catch (e) { fehler(e); }
+    }
+    function finanzenZeichnen() {
+      let stand = 0, ein = 0, aus = 0;
+      const zeilen = finanzen.map(f => {
+        const b = Number(f.betrag);
+        if (f.art === "einnahme") { stand += b; ein += b; } else { stand -= b; aus += b; }
+        return { f, stand };
+      });
+      $("#f-ein").textContent = euro(ein); $("#f-aus").textContent = euro(aus);
+      $("#f-stand").textContent = euro(stand); $("#f-stand").className = stand < 0 ? "minus" : "";
+      $("#f-tabelle").innerHTML = zeilen.length ? zeilen.reverse().map(({ f, stand }) => `
+        <tr>
+          <td data-l="Datum">${esc(datum(f.datum))}</td>
+          <td><strong>${esc(f.beschreibung)}</strong><br><span class="small muted">${[f.kategorie, f.projekt ? "Projekt: " + f.projekt : "", f.erfasst_von ? "erfasst von " + f.erfasst_von : ""].filter(Boolean).map(esc).join(" · ")}</span></td>
+          <td class="betrag plus" data-l="Einnahme">${f.art === "einnahme" ? euro(f.betrag) : ""}</td>
+          <td class="betrag minus" data-l="Ausgabe">${f.art === "ausgabe" ? euro(f.betrag) : ""}</td>
+          <td class="betrag" data-l="Kassenstand">${euro(stand)}</td>
+          <td><div class="row">${f.hat_beleg ? `<button class="button ghost small" data-f="beleg" data-id="${esc(f.id)}">Beleg</button>` : ""}<button class="button ghost small" data-f="bearbeiten" data-id="${esc(f.id)}">Bearbeiten</button><button class="button danger small" data-f="loeschen" data-id="${esc(f.id)}">Löschen</button></div></td>
+        </tr>`).join("") : `<tr><td colspan="6" class="muted">Noch keine Einträge.</td></tr>`;
+    }
+    function fFormLeeren() {
+      fBearbeiten = null; fBeleg = undefined; $("#f-form").reset(); $("#f-datum").value = heute();
+      $("#f-form-titel").textContent = "Neuer Eintrag"; $("#f-ok").textContent = "Eintragen"; $("#f-abbrechen").hidden = true;
+      $("#f-beleg-info").textContent = "Kassenbon oder Quittung fotografieren (wird verkleinert).";
+    }
+    $("#f-abbrechen").addEventListener("click", fFormLeeren);
+    $("#f-beleg").addEventListener("change", async ev => {
+      const datei = ev.target.files[0]; if (!datei) return;
+      try {
+        $("#f-beleg-info").textContent = "Foto wird verkleinert …";
+        fBeleg = await IAG.bildVerkleinern(datei, 1600, "image/jpeg", 0.75);
+        if (fBeleg.length > 880000) fBeleg = await IAG.bildVerkleinern(datei, 1100, "image/jpeg", 0.7);
+        $("#f-beleg-info").textContent = "Belegfoto bereit – wird beim Speichern hochgeladen.";
+      } catch (e) { fBeleg = undefined; $("#f-beleg-info").textContent = e.message; }
+    });
+    $("#f-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const daten = { art: $("#f-art").value, datum: $("#f-datum").value, betrag: $("#f-betrag").value.replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."),
+        beschreibung: $("#f-beschreibung").value, kategorie: $("#f-kategorie").value, projekt_id: $("#f-projekt").value };
+      if (fBeleg !== undefined) daten.beleg = fBeleg;
+      $("#f-ok").disabled = true;
+      try {
+        await api("iag_v_finanz_speichern", { p_token: token(), p_id: fBearbeiten, p_daten: daten });
+        meldung(fBearbeiten ? "Eintrag geändert." : "Eintrag gespeichert.", true);
+        fFormLeeren(); await finanzenLaden();
+      } catch (e) { fehler(e); }
+      finally { $("#f-ok").disabled = false; }
+    });
+    $("#f-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-f]"); if (!b) return;
+      const f = finanzen.find(x => x.id === b.dataset.id);
+      try {
+        if (b.dataset.f === "beleg") {
+          const r = await api("iag_v_finanz_beleg", { p_token: token(), p_id: f.id });
+          if (r.beleg) { $("#beleg-img").src = r.beleg; $("#d-beleg").showModal(); }
+        } else if (b.dataset.f === "bearbeiten") {
+          fBearbeiten = f.id; fBeleg = undefined;
+          $("#f-art").value = f.art; $("#f-datum").value = f.datum; $("#f-betrag").value = zahlDE(f.betrag);
+          $("#f-beschreibung").value = f.beschreibung; $("#f-kategorie").value = f.kategorie; $("#f-projekt").value = f.projekt_id || "";
+          $("#f-beleg").value = "";
+          $("#f-beleg-info").textContent = f.hat_beleg ? "Ein Beleg ist gespeichert. Neues Foto wählen, um ihn zu ersetzen." : "Kassenbon oder Quittung fotografieren (wird verkleinert).";
+          $("#f-form-titel").textContent = "Eintrag bearbeiten"; $("#f-ok").textContent = "Änderung speichern"; $("#f-abbrechen").hidden = false;
+          $("#f-form").scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (confirm(`Eintrag „${f.beschreibung}“ (${euro(f.betrag)}) endgültig löschen?`)) {
+          await api("iag_v_finanz_loeschen", { p_token: token(), p_id: f.id });
+          meldung("Eintrag gelöscht.", true); finanzenLaden();
+        }
+      } catch (e) { fehler(e); }
+    });
+    $("#f-export").addEventListener("click", () => {
+      if (!finanzen.length) { meldung("Noch keine Einträge.", false); return; }
+      let stand = 0;
+      const zeilen = [["Datum", "Art", "Beschreibung", "Kategorie", "Projekt", "Einnahme (€)", "Ausgabe (€)", "Kassenstand (€)", "Beleg", "Erfasst von"]];
+      finanzen.forEach(f => {
+        stand += f.art === "einnahme" ? Number(f.betrag) : -Number(f.betrag);
+        zeilen.push([datum(f.datum), f.art === "einnahme" ? "Einnahme" : "Ausgabe", f.beschreibung, f.kategorie, f.projekt || "",
+          f.art === "einnahme" ? zahlDE(f.betrag) : "", f.art === "ausgabe" ? zahlDE(f.betrag) : "", zahlDE(stand), f.hat_beleg ? "ja" : "nein", f.erfasst_von]);
+      });
+      csvHerunterladen("Einnahmen_Ausgaben_Innovativ_AG_" + heute() + ".csv", zeilen);
     });
 
     // ---------- Start ----------
