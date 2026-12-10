@@ -315,6 +315,64 @@
       iag_v_lehrkraft_passwort(a, s) {
         nurLk(s, a.p_token); pruefPw(a.p_neu, 8); const l = s.lehrkraefte.find(x => x.id === a.p_id); if (l) l.pw = a.p_neu; return { ok: true };
       },
+      iag_v_mitglieder(a, s) {
+        nurLk(s, a.p_token); s.mitglieder = s.mitglieder || [];
+        return s.mitglieder.slice().sort((x, y) => (x.aktiv === y.aktiv ? 0 : x.aktiv ? -1 : 1) || x.klasse.localeCompare(y.klasse) || x.nachname.localeCompare(y.nachname));
+      },
+      iag_v_mitglied_speichern(a, s) {
+        nurLk(s, a.p_token); s.mitglieder = s.mitglieder || []; const d = a.p_daten || {};
+        if (!String(d.vorname || "").trim()) throw fehler("ANGABEN_FEHLEN", "Bitte mindestens den Vornamen eintragen.");
+        const m = { vorname: d.vorname.trim(), nachname: (d.nachname || "").trim(), klasse: (d.klasse || "").trim(), rolle: (d.rolle || "").trim(),
+          eintritt: d.eintritt || null, aktiv: d.aktiv !== false };
+        if (a.p_id) { Object.assign(s.mitglieder.find(x => x.id === a.p_id) || {}, m); return { id: a.p_id }; }
+        m.id = uid(); s.mitglieder.push(m); return { id: m.id };
+      },
+      iag_v_mitglied_loeschen(a, s) {
+        nurLk(s, a.p_token); s.mitglieder = (s.mitglieder || []).filter(x => x.id !== a.p_id);
+        s.anwesenheit = (s.anwesenheit || []).filter(x => x.mitglied_id !== a.p_id); return { ok: true };
+      },
+      iag_v_anwesenheit(a, s) {
+        nurLk(s, a.p_token); const an = s.anwesenheit || [];
+        return (s.mitglieder || []).map(m => ({ mitglied_id: m.id, vorname: m.vorname, nachname: m.nachname, klasse: m.klasse,
+          status: (an.find(x => x.mitglied_id === m.id && x.datum === a.p_datum) || {}).status || null, aktiv: m.aktiv }))
+          .filter(x => x.aktiv || x.status).map(({ aktiv, ...r }) => r);
+      },
+      iag_v_anwesenheit_setzen(a, s) {
+        nurLk(s, a.p_token); s.anwesenheit = s.anwesenheit || [];
+        (a.p_eintraege || []).forEach(e => {
+          s.anwesenheit = s.anwesenheit.filter(x => !(x.mitglied_id === e.mitglied_id && x.datum === a.p_datum));
+          if (e.status) s.anwesenheit.push({ datum: a.p_datum, mitglied_id: e.mitglied_id, status: e.status });
+        });
+        return { ok: true };
+      },
+      iag_v_anwesenheit_uebersicht(a, s) {
+        nurLk(s, a.p_token); const an = s.anwesenheit || [];
+        return { termine: [...new Set(an.map(x => x.datum))].sort().reverse(), eintraege: an,
+          mitglieder: (s.mitglieder || []).map(m => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, klasse: m.klasse, aktiv: m.aktiv,
+            anwesend: an.filter(x => x.mitglied_id === m.id && x.status === "anwesend").length,
+            entschuldigt: an.filter(x => x.mitglied_id === m.id && x.status === "entschuldigt").length,
+            fehlt: an.filter(x => x.mitglied_id === m.id && x.status === "fehlt").length })) };
+      },
+      iag_v_finanzen(a, s) {
+        nurLk(s, a.p_token);
+        return (s.finanzen || []).slice().sort((x, y) => x.datum.localeCompare(y.datum) || x.erstellt.localeCompare(y.erstellt))
+          .map(({ beleg, ...f }) => Object.assign(f, { hat_beleg: !!beleg, projekt: (s.projekte.find(p => p.id === f.projekt_id) || {}).titel || null }));
+      },
+      iag_v_finanz_speichern(a, s) {
+        nurLk(s, a.p_token); s.finanzen = s.finanzen || []; const d = a.p_daten || {};
+        const betrag = Math.round(parseFloat(d.betrag) * 100) / 100;
+        if (!["einnahme", "ausgabe"].includes(d.art)) throw fehler("ANGABEN_FEHLEN", "Bitte Einnahme oder Ausgabe wählen.");
+        if (!(betrag > 0)) throw fehler("BETRAG_UNGUELTIG", "Bitte einen Betrag größer als 0 eintragen.");
+        if (!String(d.beschreibung || "").trim() || d.beschreibung.trim().length < 2) throw fehler("ANGABEN_FEHLEN", "Bitte eine Beschreibung eintragen.");
+        const lk = s.lehrkraefte.find(l => l.id === s.sitzungen[a.p_token].lk) || {};
+        const f = { datum: d.datum || new Date().toISOString().slice(0, 10), art: d.art, betrag, beschreibung: d.beschreibung.trim(),
+          kategorie: (d.kategorie || "").trim(), projekt_id: d.projekt_id || null };
+        if (a.p_id) { const alt = s.finanzen.find(x => x.id === a.p_id); Object.assign(alt, f); if ("beleg" in d) alt.beleg = d.beleg || null; return { id: a.p_id }; }
+        Object.assign(f, { id: uid(), beleg: d.beleg || null, erfasst_von: lk.name || "", erstellt: new Date().toISOString() });
+        s.finanzen.push(f); return { id: f.id };
+      },
+      iag_v_finanz_beleg(a, s) { nurLk(s, a.p_token); return { beleg: ((s.finanzen || []).find(x => x.id === a.p_id) || {}).beleg || null }; },
+      iag_v_finanz_loeschen(a, s) { nurLk(s, a.p_token); s.finanzen = (s.finanzen || []).filter(x => x.id !== a.p_id); return { ok: true }; },
       iag_v_lehrkraft_entfernen(a, s) {
         nurLk(s, a.p_token);
         if (s.sitzungen[a.p_token].lk === a.p_id) throw fehler("NICHT_SICH_SELBST", "Du kannst dich nicht selbst entfernen.");

@@ -547,6 +547,217 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Mitglieder, Anwesenheit, Finanzen (nur Lehrkräfte)
+-- ---------------------------------------------------------------------
+create table if not exists public.iag_mitglieder (
+  id        uuid primary key default gen_random_uuid(),
+  vorname   text not null,
+  nachname  text not null default '',
+  klasse    text not null default '',
+  rolle     text not null default '',
+  eintritt  date,
+  aktiv     boolean not null default true,
+  erstellt  timestamptz not null default now()
+);
+
+create table if not exists public.iag_anwesenheit (
+  datum       date not null,
+  mitglied_id uuid not null references public.iag_mitglieder(id) on delete cascade,
+  status      text not null check (status in ('anwesend', 'entschuldigt', 'fehlt')),
+  primary key (datum, mitglied_id)
+);
+
+create table if not exists public.iag_finanzen (
+  id           uuid primary key default gen_random_uuid(),
+  datum        date not null default current_date,
+  art          text not null check (art in ('einnahme', 'ausgabe')),
+  betrag       numeric(10, 2) not null check (betrag > 0),
+  beschreibung text not null,
+  kategorie    text not null default '',
+  projekt_id   uuid references public.iag_projekte(id) on delete set null,
+  beleg        text,                    -- Foto des Belegs als data:image/jpeg;base64,...
+  erfasst_von  text not null default '',
+  erstellt     timestamptz not null default now()
+);
+
+alter table public.iag_mitglieder  enable row level security;
+alter table public.iag_anwesenheit enable row level security;
+alter table public.iag_finanzen    enable row level security;
+revoke all on public.iag_mitglieder, public.iag_anwesenheit, public.iag_finanzen from anon, authenticated;
+
+-- Mitglieder
+create or replace function public.iag_v_mitglieder(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return coalesce((select json_agg(json_build_object('id', id, 'vorname', vorname, 'nachname', nachname,
+             'klasse', klasse, 'rolle', rolle, 'eintritt', eintritt, 'aktiv', aktiv)
+             order by not aktiv, klasse, nachname, vorname) from public.iag_mitglieder), '[]'::json);
+end $$;
+
+create or replace function public.iag_v_mitglied_speichern(p_token text, p_id uuid, p_daten jsonb) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  if length(trim(coalesce(p_daten->>'vorname', ''))) < 1 then
+    raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte mindestens den Vornamen eintragen.';
+  end if;
+  if p_id is null then
+    insert into public.iag_mitglieder(vorname, nachname, klasse, rolle, eintritt, aktiv)
+      values (left(trim(p_daten->>'vorname'), 60), left(trim(coalesce(p_daten->>'nachname', '')), 60),
+              left(trim(coalesce(p_daten->>'klasse', '')), 20), left(trim(coalesce(p_daten->>'rolle', '')), 80),
+              nullif(p_daten->>'eintritt', '')::date, coalesce((p_daten->>'aktiv')::boolean, true))
+      returning id into v_id;
+  else
+    update public.iag_mitglieder set
+        vorname = left(trim(p_daten->>'vorname'), 60),
+        nachname = left(trim(coalesce(p_daten->>'nachname', '')), 60),
+        klasse = left(trim(coalesce(p_daten->>'klasse', '')), 20),
+        rolle = left(trim(coalesce(p_daten->>'rolle', '')), 80),
+        eintritt = nullif(p_daten->>'eintritt', '')::date,
+        aktiv = coalesce((p_daten->>'aktiv')::boolean, true)
+      where id = p_id returning id into v_id;
+  end if;
+  return json_build_object('id', v_id);
+end $$;
+
+create or replace function public.iag_v_mitglied_loeschen(p_token text, p_id uuid) returns json
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  delete from public.iag_mitglieder where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- Anwesenheit eines Tages: alle aktiven Mitglieder (und an dem Tag erfasste ehemalige)
+create or replace function public.iag_v_anwesenheit(p_token text, p_datum date) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return coalesce((select json_agg(json_build_object('mitglied_id', m.id, 'vorname', m.vorname,
+             'nachname', m.nachname, 'klasse', m.klasse, 'status', a.status)
+             order by m.klasse, m.nachname, m.vorname)
+           from public.iag_mitglieder m
+           left join public.iag_anwesenheit a on a.mitglied_id = m.id and a.datum = p_datum
+           where m.aktiv or a.status is not null), '[]'::json);
+end $$;
+
+create or replace function public.iag_v_anwesenheit_setzen(p_token text, p_datum date, p_eintraege jsonb) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare e jsonb;
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  if p_datum is null then raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte ein Datum wählen.'; end if;
+  for e in select * from jsonb_array_elements(coalesce(p_eintraege, '[]'::jsonb)) loop
+    if coalesce(e->>'status', '') not in ('', 'anwesend', 'entschuldigt', 'fehlt') then
+      raise exception 'ANGABEN_FEHLEN' using hint = 'Unbekannter Anwesenheits-Status.';
+    end if;
+    if coalesce(e->>'status', '') = '' then
+      delete from public.iag_anwesenheit where datum = p_datum and mitglied_id = (e->>'mitglied_id')::uuid;
+    else
+      insert into public.iag_anwesenheit(datum, mitglied_id, status)
+        values (p_datum, (e->>'mitglied_id')::uuid, e->>'status')
+        on conflict (datum, mitglied_id) do update set status = excluded.status;
+    end if;
+  end loop;
+  return json_build_object('ok', true);
+end $$;
+
+-- Übersicht: erfasste Termine und Zählung je Mitglied
+create or replace function public.iag_v_anwesenheit_uebersicht(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return json_build_object(
+    'termine', coalesce((select json_agg(d order by d desc) from (select distinct datum d from public.iag_anwesenheit) x), '[]'::json),
+    'mitglieder', coalesce((select json_agg(json_build_object('id', z.id, 'vorname', z.vorname, 'nachname', z.nachname,
+          'klasse', z.klasse, 'aktiv', z.aktiv, 'anwesend', z.anwesend, 'entschuldigt', z.entschuldigt, 'fehlt', z.fehlt)
+          order by z.klasse, z.nachname, z.vorname)
+        from (select m.id, m.vorname, m.nachname, m.klasse, m.aktiv,
+                     count(*) filter (where a.status = 'anwesend') as anwesend,
+                     count(*) filter (where a.status = 'entschuldigt') as entschuldigt,
+                     count(*) filter (where a.status = 'fehlt') as fehlt
+              from public.iag_mitglieder m left join public.iag_anwesenheit a on a.mitglied_id = m.id
+              group by m.id) z), '[]'::json),
+    'eintraege', coalesce((select json_agg(json_build_object('datum', datum, 'mitglied_id', mitglied_id, 'status', status))
+                           from public.iag_anwesenheit), '[]'::json));
+end $$;
+
+-- Finanzen
+create or replace function public.iag_v_finanzen(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return coalesce((select json_agg(json_build_object('id', f.id, 'datum', f.datum, 'art', f.art, 'betrag', f.betrag,
+             'beschreibung', f.beschreibung, 'kategorie', f.kategorie, 'projekt_id', f.projekt_id,
+             'projekt', p.titel, 'hat_beleg', f.beleg is not null, 'erfasst_von', f.erfasst_von)
+             order by f.datum, f.erstellt)
+           from public.iag_finanzen f left join public.iag_projekte p on p.id = f.projekt_id), '[]'::json);
+end $$;
+
+create or replace function public.iag_v_finanz_speichern(p_token text, p_id uuid, p_daten jsonb) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare v_id uuid; v_betrag numeric; v_art text; v_projekt uuid; v_name text;
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  v_art := p_daten->>'art';
+  if v_art not in ('einnahme', 'ausgabe') then
+    raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte Einnahme oder Ausgabe wählen.';
+  end if;
+  begin
+    v_betrag := round((p_daten->>'betrag')::numeric, 2);
+  exception when others then v_betrag := null; end;
+  if v_betrag is null or v_betrag <= 0 or v_betrag > 100000 then
+    raise exception 'BETRAG_UNGUELTIG' using hint = 'Bitte einen Betrag größer als 0 eintragen.';
+  end if;
+  if length(trim(coalesce(p_daten->>'beschreibung', ''))) < 2 then
+    raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte eine Beschreibung eintragen.';
+  end if;
+  v_projekt := nullif(p_daten->>'projekt_id', '')::uuid;
+  if v_projekt is not null and not exists(select 1 from public.iag_projekte where id = v_projekt) then v_projekt := null; end if;
+  if p_daten ? 'beleg' and coalesce(p_daten->>'beleg', '') <> '' then
+    if p_daten->>'beleg' !~ '^data:image/(jpeg|png|webp);base64,' then
+      raise exception 'BILD_UNGUELTIG' using hint = 'Der Beleg muss ein Foto (JPG/PNG) sein.';
+    end if;
+    if length(p_daten->>'beleg') > 900000 then
+      raise exception 'BILD_ZU_GROSS' using hint = 'Das Belegfoto ist zu groß.';
+    end if;
+  end if;
+  select name into v_name from public.iag_lehrkraefte where id = public.iag__lehrkraft_id(p_token);
+  if p_id is null then
+    insert into public.iag_finanzen(datum, art, betrag, beschreibung, kategorie, projekt_id, beleg, erfasst_von)
+      values (coalesce(nullif(p_daten->>'datum', '')::date, current_date), v_art, v_betrag,
+              left(trim(p_daten->>'beschreibung'), 200), left(trim(coalesce(p_daten->>'kategorie', '')), 60),
+              v_projekt, nullif(p_daten->>'beleg', ''), coalesce(v_name, ''))
+      returning id into v_id;
+  else
+    update public.iag_finanzen set
+        datum = coalesce(nullif(p_daten->>'datum', '')::date, datum), art = v_art, betrag = v_betrag,
+        beschreibung = left(trim(p_daten->>'beschreibung'), 200),
+        kategorie = left(trim(coalesce(p_daten->>'kategorie', '')), 60), projekt_id = v_projekt,
+        beleg = case when p_daten ? 'beleg' then nullif(p_daten->>'beleg', '') else beleg end
+      where id = p_id returning id into v_id;
+  end if;
+  return json_build_object('id', v_id);
+end $$;
+
+create or replace function public.iag_v_finanz_beleg(p_token text, p_id uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return json_build_object('beleg', (select beleg from public.iag_finanzen where id = p_id));
+end $$;
+
+create or replace function public.iag_v_finanz_loeschen(p_token text, p_id uuid) returns json
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  delete from public.iag_finanzen where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- ---------------------------------------------------------------------
 -- Ersteinrichtung (nur im SQL-Editor ausführbar, NICHT über die Webseite)
 -- ---------------------------------------------------------------------
 create or replace function public.iag_ersteinrichtung(p_name text, p_benutzername text,
@@ -601,7 +812,17 @@ grant execute on function
   public.iag_v_lehrkraefte(text),
   public.iag_v_lehrkraft_anlegen(text, text, text, text),
   public.iag_v_lehrkraft_passwort(text, uuid, text),
-  public.iag_v_lehrkraft_entfernen(text, uuid)
+  public.iag_v_lehrkraft_entfernen(text, uuid),
+  public.iag_v_mitglieder(text),
+  public.iag_v_mitglied_speichern(text, uuid, jsonb),
+  public.iag_v_mitglied_loeschen(text, uuid),
+  public.iag_v_anwesenheit(text, date),
+  public.iag_v_anwesenheit_setzen(text, date, jsonb),
+  public.iag_v_anwesenheit_uebersicht(text),
+  public.iag_v_finanzen(text),
+  public.iag_v_finanz_speichern(text, uuid, jsonb),
+  public.iag_v_finanz_beleg(text, uuid),
+  public.iag_v_finanz_loeschen(text, uuid)
 to anon, authenticated;
 
 -- iag_ersteinrichtung bleibt bewusst gesperrt (nur SQL-Editor).

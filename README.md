@@ -13,7 +13,7 @@ Webseite der Innovativ AG am Walter Knoll Schulverbund: öffentliche Hauptseite,
 | [index.html](./index.html) | alle | Hauptseite: Angebote, Arbeitsweise, Aktuelles, ausgewählte Projekte |
 | [bestellung.html](./bestellung.html) | alle | Wunschzettel & Bestellung (öffnet eine vorbereitete E-Mail) |
 | [projekte.html](./projekte.html) | AG-Mitglieder | Projekte anlegen und bearbeiten: Team, Ablauf, Material & Kosten, Logbuch, Fotos & Links, Abschluss |
-| [verwaltung.html](./verwaltung.html) | Lehrkräfte | Logo hochladen, Startseiten-Texte, Projekte archivieren/löschen/auf Startseite zeigen, Passwörter, Lehrkräfte |
+| [verwaltung.html](./verwaltung.html) | Lehrkräfte | Projekte, Mitgliederliste, Anwesenheit, Einnahmen & Ausgaben (mit Belegfoto und Excel-Export), Logo und Startseiten-Texte, Passwörter, Lehrkräfte |
 
 ## Zugänge
 
