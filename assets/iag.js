@@ -201,6 +201,7 @@
       catch (e) { throw fehler("SPEICHER_VOLL", "Der Demo-Speicher dieses Browsers ist voll. Bitte Bilder löschen."); }
     }
     const rolle = (s, t) => (s.sitzungen[t] || {}).rolle || null;
+    const lkName = (s, t) => ((s.lehrkraefte || []).find(l => l.id === (s.sitzungen[t] || {}).lk) || {}).name || "Lehrkraft";
     const nurLk = (s, t) => { if (rolle(s, t) !== "lehrkraft") throw fehler("NICHT_ANGEMELDET", "Bitte als Lehrkraft neu anmelden."); };
     const pruefPw = (p, n) => { if (!p || p.length < (n || 4)) throw fehler("PASSWORT_ZU_KURZ", "Das Passwort braucht mindestens " + (n || 4) + " Zeichen."); };
     const projAus = (s, z) => { const id = s.zugaenge[z]; if (!id || !s.projekte.find(p => p.id === id)) throw fehler("PROJEKT_GESPERRT"); return id; };
@@ -338,13 +339,35 @@
           .filter(x => x.aktiv || x.status).map(({ aktiv, ...r }) => r);
       },
       iag_v_anwesenheit_setzen(a, s) {
-        nurLk(s, a.p_token); s.anwesenheit = s.anwesenheit || [];
+        nurLk(s, a.p_token); s.anwesenheit = s.anwesenheit || []; let n = 0;
         (a.p_eintraege || []).forEach(e => {
-          s.anwesenheit = s.anwesenheit.filter(x => !(x.mitglied_id === e.mitglied_id && x.datum === a.p_datum));
-          if (e.status) s.anwesenheit.push({ datum: a.p_datum, mitglied_id: e.mitglied_id, status: e.status });
+          if (!e.status || s.anwesenheit.some(x => x.mitglied_id === e.mitglied_id && x.datum === a.p_datum)) return;
+          s.anwesenheit.push({ datum: a.p_datum, mitglied_id: e.mitglied_id, status: e.status, erfasst_von: lkName(s, a.p_token), erfasst_am: new Date().toISOString() }); n++;
         });
+        return { ok: true, neu: n };
+      },
+      iag_v_anwesenheit_eintragen(a, s) {
+        nurLk(s, a.p_token); s.anwesenheit = s.anwesenheit || []; s.anw_log = s.anw_log || [];
+        const m = (s.mitglieder || []).find(x => x.id === a.p_mitglied);
+        if (!m) throw fehler("NICHT_GEFUNDEN", "Dieses Mitglied gibt es nicht mehr.");
+        const i = s.anwesenheit.findIndex(x => x.mitglied_id === a.p_mitglied && x.datum === a.p_datum);
+        const alt = i >= 0 ? s.anwesenheit[i].status : null, neu = a.p_status || null;
+        if (alt === neu) return { ok: true };
+        if (alt !== (a.p_alt || null)) throw fehler("KONFLIKT", "Dieser Eintrag wurde inzwischen von jemand anderem geändert. Die Tabelle wird neu geladen.");
+        const lk = lkName(s, a.p_token), jetzt = new Date().toISOString();
+        if (!alt) { s.anwesenheit.push({ datum: a.p_datum, mitglied_id: a.p_mitglied, status: neu, erfasst_von: lk, erfasst_am: jetzt }); return { ok: true }; }
+        if (!a.p_bestaetigt) throw fehler("BESTAETIGUNG_NOETIG", "Ein bestehender Eintrag kann nur nach Bestätigung geändert werden.");
+        if (neu) Object.assign(s.anwesenheit[i], { status: neu, erfasst_von: lk, erfasst_am: jetzt }); else s.anwesenheit.splice(i, 1);
+        s.anw_log.unshift({ zeit: jetzt, lehrkraft: lk, datum: a.p_datum, mitglied: (m.vorname + " " + (m.nachname || "")).trim(), alt, neu });
         return { ok: true };
       },
+      iag_v_anwesenheit_raster(a, s) {
+        nurLk(s, a.p_token);
+        return { mitglieder: (s.mitglieder || []).filter(m => m.aktiv).map(m => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, klasse: m.klasse }))
+            .sort((x, y) => (x.klasse || "").localeCompare(y.klasse || "") || (x.nachname || "").localeCompare(y.nachname || "")),
+          eintraege: (s.anwesenheit || []).filter(x => x.datum >= a.p_von && x.datum <= a.p_bis) };
+      },
+      iag_v_anwesenheit_protokoll(a, s) { nurLk(s, a.p_token); return s.anw_log || []; },
       iag_v_anwesenheit_uebersicht(a, s) {
         nurLk(s, a.p_token); const an = s.anwesenheit || [];
         return { termine: [...new Set(an.map(x => x.datum))].sort().reverse(), eintraege: an,
