@@ -17,6 +17,9 @@
     .p-karte:hover { border-color: #a9dce3; box-shadow: 0 8px 24px rgb(0 80 100 / 8%); }
     .p-karte h3 { margin: 0; }
     .p-karte .meta { color: var(--muted); font-size: .82rem; }
+    .umschalter { display: inline-flex; gap: 4px; margin-top: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .umschalter button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: #3c4445; font-weight: 800; cursor: pointer; }
+    .umschalter button[aria-selected="true"] { background: var(--teal); color: #fff; }
     .leer { padding: 30px; border: 2px dashed var(--line); border-radius: var(--radius); text-align: center; color: var(--muted); }
 
     .p-kopf { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -118,6 +121,20 @@
         <button class="button ghost small" type="button" id="abmelden">Abmelden</button>
       </div>
       <p class="muted" id="rolle-hinweis"></p>
+      <div class="umschalter" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" aria-selected="true" data-ansicht="projekte">Projekte</button>
+        <button type="button" role="tab" aria-selected="false" data-ansicht="jahresplan">Jahresplan</button>
+      </div>
+      <div id="bereich-jahresplan" hidden>
+        <div class="jp-steuerung" style="margin:14px 0">
+          <button class="icon-btn" type="button" id="jp-zurueck" aria-label="Voriges Schuljahr" style="color:var(--ink)">‹</button>
+          <strong id="jp-jahr"></strong>
+          <button class="icon-btn" type="button" id="jp-vor" aria-label="Nächstes Schuljahr" style="color:var(--ink)">›</button>
+          <span class="jp-legende"><span class="l-anstehend">anstehend – antippen zum Anlegen</span><span class="l-angelegt">schon angelegt – antippen zum Öffnen</span></span>
+        </div>
+        <div class="card" style="box-shadow:none;padding:12px 16px" id="jp-plan"></div>
+      </div>
+      <div id="bereich-projekte">
       <div class="toolbar">
         <div class="field suche"><label for="suche">Suchen</label><input id="suche" type="search" placeholder="Titel, Lehrkraft …"></div>
         <div class="field"><label for="f-bereich">Bereich</label><select id="f-bereich"><option value="">Alle</option></select></div>
@@ -125,12 +142,14 @@
         <button class="button neu" type="button" id="neu-btn">＋ Neues Projekt</button>
       </div>
       <div class="liste" id="liste"></div>
+      </div>
       <p class="status-msg error" id="liste-msg" role="alert"></p>
 
       <details class="card" style="margin-top:24px">
         <summary><strong>Hilfe: So funktioniert der Projektbereich</strong></summary>
         <div style="margin-top:10px" class="muted">
           <p><strong>Neues Projekt:</strong> Auf „Neues Projekt“ tippen, Titel und Bereich wählen und ein Projektpasswort festlegen. Nur wer dieses Passwort kennt, kann das Projekt öffnen und bearbeiten. Merkt es euch gut – eure Lehrkraft kann es aber zurücksetzen.</p>
+          <p><strong>Jahresplan:</strong> Unter „Jahresplan“ seht ihr, welche Projekte im Schuljahr anstehen. Gestrichelte Balken antippen, Team und Projektpasswort eintragen – schon ist das Projekt angelegt.</p>
           <p><strong>Projekt öffnen:</strong> Projekt antippen und das Projektpasswort eingeben.</p>
           <p><strong>Speichern:</strong> Änderungen werden automatisch nach wenigen Sekunden gespeichert. Oben rechts steht, ob alles gespeichert ist.</p>
           <p><strong>Gleichzeitig arbeiten:</strong> Wenn zwei Leute gleichzeitig am selben Projekt arbeiten, erscheint ein Hinweis. Dann „Neu laden“ tippen und die eigene Änderung noch einmal eintragen.</p>
@@ -173,6 +192,7 @@
   <dialog id="d-neu" aria-labelledby="d-neu-t">
     <form method="dialog" id="neu-form">
       <h2 id="d-neu-t">Neues Projekt</h2>
+      <p class="note info" id="n-plan-hinweis" hidden></p>
       <div class="field"><label for="n-titel">Projekttitel *</label><input id="n-titel" required maxlength="120" placeholder="z. B. Namensschilder für die 5. Klassen"></div>
       <div class="field"><label for="n-bereich">Bereich</label><select id="n-bereich"></select></div>
       <div class="field">
@@ -287,8 +307,50 @@
       const k = ev.target.closest(".p-karte"); if (k) location.hash = "p=" + k.dataset.id;
     });
 
+
+    // ---------- Jahresplan ----------
+    let planung = [], jpJahr = IAG.schuljahrJetzt();
+    document.querySelector(".umschalter").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-ansicht]"); if (!b) return;
+      document.querySelectorAll(".umschalter [data-ansicht]").forEach(x => x.setAttribute("aria-selected", x === b));
+      const plan = b.dataset.ansicht === "jahresplan";
+      $("#bereich-jahresplan").hidden = !plan; $("#bereich-projekte").hidden = plan;
+      if (plan) planungLaden();
+    });
+    async function planungLaden() {
+      try { planung = await api("iag_planung_liste", { p_token: sitzung.get().token }); jpZeichnen(); }
+      catch (e) { if (!abgelaufen(e)) $("#liste-msg").textContent = e.message; }
+    }
+    function jpZeichnen() {
+      $("#jp-jahr").textContent = IAG.schuljahrName(jpJahr);
+      $("#jp-plan").innerHTML = IAG.jahresplanHtml(planung, jpJahr);
+    }
+    $("#jp-zurueck").addEventListener("click", () => { jpJahr--; jpZeichnen(); });
+    $("#jp-vor").addEventListener("click", () => { jpJahr++; jpZeichnen(); });
+    $("#jp-plan").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-plan]"); if (!b) return;
+      const pl = planung.find(x => x.id === b.dataset.plan);
+      if (pl.projekt_id) {
+        if (pl.projekt_archiviert && sitzung.get().rolle !== "lehrkraft") { $("#liste-msg").textContent = "Dieses Projekt ist archiviert."; return; }
+        location.hash = "p=" + pl.projekt_id; return;
+      }
+      planFuer = pl.id;
+      $("#neu-form").reset(); $("#neu-msg").textContent = "";
+      $("#d-neu-t").textContent = "Geplantes Projekt anlegen";
+      $("#n-plan-hinweis").hidden = false;
+      $("#n-plan-hinweis").textContent = pl.beschreibung ? pl.beschreibung : "Aus der Jahresplanung.";
+      $("#n-titel").value = pl.titel; $("#n-titel").readOnly = true;
+      if (![...$("#n-bereich").options].some(o => o.value === pl.bereich)) $("#n-bereich").add(new Option(pl.bereich, pl.bereich));
+      $("#n-bereich").value = pl.bereich; $("#n-bereich").disabled = true;
+      $("#n-team").innerHTML = ""; neuTeamZeile(); neuTeamZeile();
+      $("#d-neu").showModal();
+    });
+
     // ---------- Neues Projekt ----------
+    let planFuer = null;
     $("#neu-btn").addEventListener("click", () => {
+      planFuer = null; $("#d-neu-t").textContent = "Neues Projekt"; $("#n-plan-hinweis").hidden = true;
+      $("#n-titel").readOnly = false; $("#n-bereich").disabled = false;
       $("#neu-form").reset(); $("#neu-msg").textContent = "";
       $("#n-team").innerHTML = ""; neuTeamZeile(); neuTeamZeile();
       $("#d-neu").showModal();
@@ -308,6 +370,17 @@
       if ($("#n-pw").value !== $("#n-pw2").value) { $("#neu-msg").textContent = "Die Passwörter stimmen nicht überein."; return; }
       $("#neu-ok").disabled = true;
       try {
+        const teamListe = [...document.querySelectorAll("#n-team .team-neu")]
+          .map(z => ({ name: z.querySelector(".nt-name").value.trim(), klasse: z.querySelector(".nt-klasse").value.trim() }))
+          .filter(t => t.name);
+        if (planFuer) {
+          const r = await api("iag_planung_anlegen", { p_token: sitzung.get().token, p_planung: planFuer, p_passwort: $("#n-pw").value, p_team: teamListe });
+          zugaenge.set(r.id, r.zugang);
+          planFuer = null; $("#d-neu").close();
+          await listeLaden();
+          location.hash = "p=" + r.id;
+          return;
+        }
         const r = await api("iag_projekt_anlegen", { p_token: sitzung.get().token, p_titel: $("#n-titel").value,
           p_bereich: $("#n-bereich").value, p_betreuung: "", p_passwort: $("#n-pw").value });
         zugaenge.set(r.id, r.zugang);

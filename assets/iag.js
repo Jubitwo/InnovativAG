@@ -373,6 +373,69 @@
       },
       iag_v_finanz_beleg(a, s) { nurLk(s, a.p_token); return { beleg: ((s.finanzen || []).find(x => x.id === a.p_id) || {}).beleg || null }; },
       iag_v_finanz_loeschen(a, s) { nurLk(s, a.p_token); s.finanzen = (s.finanzen || []).filter(x => x.id !== a.p_id); return { ok: true }; },
+      iag_planung_liste(a, s) {
+        if (!rolle(s, a.p_token)) throw fehler("NICHT_ANGEMELDET");
+        return (s.planung || []).slice().sort((x, y) => x.start_monat.localeCompare(y.start_monat)).map(pl => {
+          const p = s.projekte.find(x => x.id === pl.projekt_id);
+          return Object.assign({}, pl, { projekt_id: p ? p.id : null, projekt_titel: p ? p.titel : null, projekt_status: p ? p.status : null, projekt_archiviert: p ? p.archiviert : null });
+        });
+      },
+      iag_v_planung_speichern(a, s) {
+        nurLk(s, a.p_token); s.planung = s.planung || []; const d = a.p_daten || {};
+        if (!d.titel || d.titel.trim().length < 2) throw fehler("TITEL_UNGUELTIG", "Bitte einen Titel mit mindestens 2 Zeichen eintragen.");
+        if (!/^\d{4}-\d{2}$/.test(d.start_monat || "")) throw fehler("ANGABEN_FEHLEN", "Bitte Start- und Endmonat wählen.");
+        const start = d.start_monat + "-01", ende = (d.end_monat || d.start_monat) + "-01";
+        if (ende < start) throw fehler("ANGABEN_FEHLEN", "Der Endmonat liegt vor dem Startmonat.");
+        const pl = { titel: d.titel.trim(), bereich: d.bereich || "Sonstiges", beschreibung: d.beschreibung || "", start_monat: start, end_monat: ende };
+        if (a.p_id) { Object.assign(s.planung.find(x => x.id === a.p_id), pl); return { id: a.p_id }; }
+        pl.id = uid(); pl.projekt_id = null; s.planung.push(pl); return { id: pl.id };
+      },
+      iag_v_planung_loeschen(a, s) { nurLk(s, a.p_token); s.planung = (s.planung || []).filter(x => x.id !== a.p_id); return { ok: true }; },
+      iag_planung_anlegen(a, s) {
+        if (!rolle(s, a.p_token)) throw fehler("NICHT_ANGEMELDET");
+        const pl = (s.planung || []).find(x => x.id === a.p_planung);
+        if (!pl) throw fehler("PROJEKT_FEHLT");
+        if (pl.projekt_id && s.projekte.some(p => p.id === pl.projekt_id)) throw fehler("BEREITS_ANGELEGT", "Für dieses Vorhaben wurde schon ein Projekt angelegt.");
+        const r = F.iag_projekt_anlegen({ p_token: a.p_token, p_titel: pl.titel, p_bereich: pl.bereich, p_betreuung: "", p_passwort: a.p_passwort }, s);
+        const p = s.projekte.find(x => x.id === r.id);
+        p.kurzbeschreibung = pl.beschreibung;
+        p.daten.team = (a.p_team || []).filter(t => (t.name || "").trim()).map(t => ({ name: t.name.trim(), klasse: (t.klasse || "").trim(), rolle: "" }));
+        const e = new Date(pl.end_monat); e.setMonth(e.getMonth() + 1); e.setDate(0);
+        p.daten.termin = pl.end_monat.slice(0, 8) + String(e.getDate()).padStart(2, "0");
+        pl.projekt_id = p.id;
+        return r;
+      },
+      iag_startseite_fotos(a, s) { return (s.fotos || []).map(({ id, daten, beschriftung }) => ({ id, daten, beschriftung })); },
+      iag_v_foto_hinzufuegen(a, s) {
+        nurLk(s, a.p_token); s.fotos = s.fotos || [];
+        if (s.fotos.length >= 6) throw fehler("ZU_VIELE_BILDER", "Höchstens 6 Fotos auf der Startseite. Bitte erst eins löschen.");
+        const f = { id: uid(), daten: a.p_daten, beschriftung: a.p_beschriftung || "" }; s.fotos.push(f); return { id: f.id };
+      },
+      iag_v_foto_loeschen(a, s) { nurLk(s, a.p_token); s.fotos = (s.fotos || []).filter(x => x.id !== a.p_id); return { ok: true }; },
+      iag_v_wiki(a, s) { nurLk(s, a.p_token); return { geraete: (s.geraete || []).slice().sort((x, y) => x.name.localeCompare(y.name)), teile: (s.teile || []).slice().sort((x, y) => x.bezeichnung.localeCompare(y.bezeichnung)) }; },
+      iag_v_geraet_speichern(a, s) {
+        nurLk(s, a.p_token); s.geraete = s.geraete || []; const d = a.p_daten || {};
+        if (!d.name || d.name.trim().length < 2) throw fehler("ANGABEN_FEHLEN", "Bitte einen Gerätenamen eintragen (z. B. 3D-Drucker Harald).");
+        const g = { name: d.name.trim(), hersteller: d.hersteller || "", typ: d.typ || "", seriennummer: d.seriennummer || "", standort: d.standort || "", notiz: d.notiz || "" };
+        if (a.p_id) { Object.assign(s.geraete.find(x => x.id === a.p_id), g); return { id: a.p_id }; }
+        g.id = uid(); s.geraete.push(g); return { id: g.id };
+      },
+      iag_v_geraet_loeschen(a, s) {
+        nurLk(s, a.p_token); s.geraete = (s.geraete || []).filter(x => x.id !== a.p_id);
+        (s.teile || []).forEach(t => { if (t.geraet_id === a.p_id) t.geraet_id = null; }); return { ok: true };
+      },
+      iag_v_teil_speichern(a, s) {
+        nurLk(s, a.p_token); s.teile = s.teile || []; const d = a.p_daten || {};
+        if (!d.bezeichnung || d.bezeichnung.trim().length < 2) throw fehler("ANGABEN_FEHLEN", "Bitte eine Bezeichnung für das Teil eintragen.");
+        const zahl = v => v === "" || v == null ? null : Number(String(v).replace(",", "."));
+        const t = { geraet_id: d.geraet_id || null, bezeichnung: d.bezeichnung.trim(), artikelnummer: d.artikelnummer || "", haendler: d.haendler || "",
+          link: d.link ? (/^https?:\/\//i.test(d.link) ? d.link : "https://" + d.link) : "", preis: zahl(d.preis), packung: d.packung || "",
+          bestand: zahl(d.bestand), mindestbestand: zahl(d.mindestbestand), zuletzt_bestellt: d.zuletzt_bestellt || null, notiz: d.notiz || "" };
+        if ([t.preis, t.bestand, t.mindestbestand].some(v => v !== null && isNaN(v))) throw fehler("ANGABEN_FEHLEN", "Bitte Preis, Bestand und Mindestbestand als Zahlen eintragen.");
+        if (a.p_id) { Object.assign(s.teile.find(x => x.id === a.p_id), t); return { id: a.p_id }; }
+        t.id = uid(); s.teile.push(t); return { id: t.id };
+      },
+      iag_v_teil_loeschen(a, s) { nurLk(s, a.p_token); s.teile = (s.teile || []).filter(x => x.id !== a.p_id); return { ok: true }; },
       iag_v_lehrkraft_entfernen(a, s) {
         nurLk(s, a.p_token);
         if (s.sitzungen[a.p_token].lk === a.p_id) throw fehler("NICHT_SICH_SELBST", "Du kannst dich nicht selbst entfernen.");
@@ -403,6 +466,39 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rechtlichesAnwenden);
   else rechtlichesAnwenden();
 
-  window.IAG = { DEMO, api, sitzung, zugaenge, esc, sichereUrl, datum, uid, STATUS, BEREICHE, statusName,
+  // ---------------------------------------------------------------
+  // Jahresplan: Schuljahr September bis Juli, Balken pro Vorhaben
+  // ---------------------------------------------------------------
+  const MONATE = ["Sep", "Okt", "Nov", "Dez", "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul"];
+  function schuljahrJetzt() { const d = new Date(); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; } // ab August neues Schuljahr
+  function schuljahrName(j) { return j + "/" + String(j + 1).slice(2); }
+  // Monat (YYYY-MM-DD) → Spaltenindex 0..10 im Schuljahr j, sonst -1/11
+  function spalte(datumText, j) {
+    const y = +datumText.slice(0, 4), m = +datumText.slice(5, 7);
+    return (y - j) * 12 + (m - 9);
+  }
+  function monatWert(j, i) { const m = 9 + i, y = j + (m > 12 ? 1 : 0); return y + "-" + String(((m - 1) % 12) + 1).padStart(2, "0"); }
+  function jahresplanHtml(liste, j, optionen) {
+    optionen = optionen || {};
+    const jetzt = new Date(), aktuell = spalte(jetzt.toISOString().slice(0, 10), j);
+    const zeilen = liste.map(pl => ({ pl, a: spalte(pl.start_monat, j), e: spalte(pl.end_monat, j) }))
+      .filter(z => z.e >= 0 && z.a <= 10);
+    const kopf = MONATE.map((m, i) => `<div class="jp-monat${i === aktuell ? " jetzt" : ""}" style="grid-column:${i + 1}">${m}</div>`).join("");
+    const rumpf = zeilen.map(({ pl, a, e }) => {
+      const von = Math.max(0, a), bis = Math.min(10, e);
+      const angelegt = !!pl.projekt_id;
+      const status = angelegt ? (pl.projekt_archiviert ? "Archiviert" : statusName(pl.projekt_status)) : "Anstehend";
+      return `<div class="jp-zeile">
+        <div class="jp-titel"><strong>${esc(pl.titel)}</strong><span>${esc(pl.bereich)}</span></div>
+        <div class="jp-spur">${MONATE.map((_, i) => `<span class="jp-zelle${i === aktuell ? " jetzt" : ""}" style="grid-column:${i + 1}"></span>`).join("")}
+          <button type="button" class="jp-balken ${angelegt ? "angelegt" : "anstehend"}" data-plan="${esc(pl.id)}" style="grid-column:${von + 1} / ${bis + 2}"
+            title="${esc(pl.titel)} – ${esc(status)}${pl.beschreibung ? ": " + esc(pl.beschreibung) : ""}">${esc(status)}${!angelegt && optionen.anlegenText ? " · " + esc(optionen.anlegenText) : ""}</button>
+        </div></div>`;
+    }).join("");
+    return `<div class="jahresplan"><div class="jp-zeile jp-kopf"><div class="jp-titel"></div><div class="jp-spur">${kopf}</div></div>${rumpf ||
+      '<p class="muted small" style="padding:14px 0">Für dieses Schuljahr ist noch nichts geplant.</p>'}</div>`;
+  }
+
+  window.IAG = { MONATE, schuljahrJetzt, schuljahrName, monatWert, spalte, jahresplanHtml, DEMO, api, sitzung, zugaenge, esc, sichereUrl, datum, uid, STATUS, BEREICHE, statusName,
     bildVerkleinern, logoVorbereiten, oeffentlich, brandingAnwenden, FEHLER };
 })();
