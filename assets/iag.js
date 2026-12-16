@@ -436,6 +436,27 @@
         t.id = uid(); s.teile.push(t); return { id: t.id };
       },
       iag_v_teil_loeschen(a, s) { nurLk(s, a.p_token); s.teile = (s.teile || []).filter(x => x.id !== a.p_id); return { ok: true }; },
+      iag_protokolle_liste(a, s) {
+        if (!rolle(s, a.p_token)) throw fehler("NICHT_ANGEMELDET");
+        return { regeln: s.einstellungen.regeln || null, protokolle: (s.protokolle || []).slice().sort((x, y) => y.datum.localeCompare(x.datum)) };
+      },
+      iag_protokoll_speichern(a, s) {
+        if (!rolle(s, a.p_token)) throw fehler("NICHT_ANGEMELDET"); s.protokolle = s.protokolle || []; const d = a.p_daten || {};
+        const pr = { datum: d.datum || new Date().toISOString().slice(0, 10), ziele: d.ziele || "", fortschritte: d.fortschritte || "", offen: d.offen || "",
+          probleme: d.probleme || "", loesungen: d.loesungen || "", naechste: d.naechste || "", verfasst_von: d.verfasst_von || "", geaendert: new Date().toISOString() };
+        if (a.p_id) { Object.assign(s.protokolle.find(x => x.id === a.p_id), pr); return { id: a.p_id }; }
+        pr.id = uid(); s.protokolle.push(pr); return { id: pr.id };
+      },
+      iag_v_protokoll_loeschen(a, s) { nurLk(s, a.p_token); s.protokolle = (s.protokolle || []).filter(x => x.id !== a.p_id); return { ok: true }; },
+      iag_v_konten(a, s) { nurLk(s, a.p_token); return (s.konten || []).slice().sort((x, y) => x.dienst.localeCompare(y.dienst)); },
+      iag_v_konto_speichern(a, s) {
+        nurLk(s, a.p_token); s.konten = s.konten || []; const d = a.p_daten || {};
+        if (!d.dienst || d.dienst.trim().length < 2) throw fehler("ANGABEN_FEHLEN", "Bitte den Dienst eintragen (z. B. Bambu Lab).");
+        const k = { dienst: d.dienst.trim(), login: d.login || "", link: d.link ? (/^https?:\/\//i.test(d.link) ? d.link : "https://" + d.link) : "", hinweis: d.hinweis || "" };
+        if (a.p_id) { Object.assign(s.konten.find(x => x.id === a.p_id), k); return { id: a.p_id }; }
+        k.id = uid(); s.konten.push(k); return { id: k.id };
+      },
+      iag_v_konto_loeschen(a, s) { nurLk(s, a.p_token); s.konten = (s.konten || []).filter(x => x.id !== a.p_id); return { ok: true }; },
       iag_v_lehrkraft_entfernen(a, s) {
         nurLk(s, a.p_token);
         if (s.sitzungen[a.p_token].lk === a.p_id) throw fehler("NICHT_SICH_SELBST", "Du kannst dich nicht selbst entfernen.");

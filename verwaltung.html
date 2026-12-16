@@ -99,7 +99,8 @@
         <button type="button" role="tab" data-tab="finanzen" aria-selected="false">Einnahmen &amp; Ausgaben</button>
         <button type="button" role="tab" data-tab="teile" aria-selected="false">Bestellteile</button>
         <button type="button" role="tab" data-tab="startseite" aria-selected="false">Startseite &amp; Logo</button>
-        <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort</button>
+        <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort &amp; Regeln</button>
+        <button type="button" role="tab" data-tab="konten" aria-selected="false">Konten</button>
         <button type="button" role="tab" data-tab="lehrkraefte" aria-selected="false">Lehrkräfte</button>
         <button type="button" role="tab" data-tab="hilfe" aria-selected="false">Hilfe</button>
       </div>
@@ -166,6 +167,33 @@
         </div>
         <div class="row"><button class="button" type="submit">AG-Passwort ändern</button></div>
       </form>
+
+      <form class="card" id="regeln-form" style="display:none;gap:12px;margin-top:14px">
+        <h2>Unsere Regeln</h2>
+        <p class="help">Erscheinen im Projektbereich über den Protokollen – für alle AG-Mitglieder sichtbar.</p>
+        <textarea id="r-text" maxlength="5000" style="min-height:180px" placeholder="1. …"></textarea>
+        <div class="row"><button class="button secondary" type="submit">Regeln speichern</button></div>
+      </form>
+
+      <!-- Konten -->
+      <div class="panel card" id="panel-konten">
+        <h2>Konten der AG</h2>
+        <div class="note"><strong>Hier bitte keine Passwörter eintragen.</strong> Die Liste zeigt nur, welche Konten es gibt und mit welcher E-Mail/welchem Benutzernamen man sich anmeldet. Passwörter gehören in einen Passwort-Manager (z. B. den der Schule) oder in einen verschlossenen Umschlag bei der AG-Leitung.</div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Dienst</th><th>Anmeldung mit</th><th>Hinweis</th><th>Aktionen</th></tr></thead>
+          <tbody id="k-tabelle"></tbody>
+        </table></div>
+        <form id="k-form" style="display:grid;gap:12px">
+          <h3 id="k-form-titel">Konto eintragen</h3>
+          <div class="formzeile">
+            <div class="field"><label for="k-dienst">Dienst *</label><input id="k-dienst" required maxlength="80" placeholder="z. B. Bambu Lab"></div>
+            <div class="field"><label for="k-login">E-Mail / Benutzername</label><input id="k-login" maxlength="120" autocomplete="off"></div>
+            <div class="field breit"><label for="k-link">Link zur Anmeldung</label><input id="k-link" maxlength="300" inputmode="url" placeholder="https://…"></div>
+            <div class="field breit" style="grid-column:1 / -1"><label for="k-hinweis">Hinweis (kein Passwort!)</label><input id="k-hinweis" maxlength="500" placeholder="z. B. Passwort liegt im Umschlag bei Herrn Bickel"></div>
+          </div>
+          <div class="row"><button class="button secondary" type="submit" id="k-ok">Eintragen</button><button class="button ghost" type="button" id="k-abbrechen" hidden>Abbrechen</button></div>
+        </form>
+      </div>
 
       <!-- Lehrkräfte -->
       <div class="panel card" id="panel-lehrkraefte">
@@ -311,6 +339,8 @@
           <p><strong>Wie lange bleibt man angemeldet?</strong> Lehrkräfte 8 Stunden, Schüler 12 Stunden – oder bis der Browser-Tab geschlossen wird.</p>
           <p><strong>Zu viele falsche Passwörter?</strong> Nach mehreren Fehlversuchen wird die Anmeldung für 15 Minuten gesperrt (AG-Passwort: 30 Versuche, Projekt bzw. Lehrkraft: 10 Versuche).</p>
           <p><strong>Jahresplanung:</strong> Vorhaben mit Titel, Bereich und Zeitraum (Monate September bis Juli) eintragen. Gestrichelte Balken sind anstehend, petrolfarbene schon als Projekt angelegt. Klick auf einen Balken: bearbeiten oder – wenn schon angelegt – das Projekt öffnen. AG-Mitglieder legen anstehende Vorhaben im Projektbereich unter „Jahresplan“ selbst als Projekt an.</p>
+          <p><strong>Protokolle &amp; Regeln:</strong> Die Wochenübersichten schreiben AG-Mitglieder und Lehrkräfte im Projektbereich unter „Protokolle“; löschen können nur Lehrkräfte. Die Regeln pflegt ihr hier unter „AG-Passwort &amp; Regeln“.</p>
+          <p><strong>Konten:</strong> Übersicht, welche Online-Konten die AG hat und mit welcher Anmeldung – absichtlich ohne Passwörter.</p>
           <p><strong>Bestellteile:</strong> Für jedes Gerät (z. B. „3D-Drucker Harald“) Hersteller, Typ und Seriennummer hinterlegen und die passenden Ersatz- und Verbrauchsteile mit Artikelnummer, Händler, Link und Preis zuordnen. Wer Bestand und Mindestbestand einträgt, sieht automatisch „nachbestellen“. „Heute bestellt“ trägt das Datum ein.</p>
           <p><strong>Mitglieder:</strong> Vor- und Nachname, Klasse, Rolle und Eintritt. Wer die AG verlässt, wird mit „Bearbeiten“ → „noch aktiv“ abgehakt; die Anwesenheit bleibt dann für die Statistik erhalten.</p>
           <p><strong>Anwesenheit:</strong> Termin wählen (vorausgefüllt mit dem aktuellen bzw. letzten Mittwoch) und pro Person anwesend, entschuldigt oder fehlt antippen – es wird sofort gespeichert. Die Übersicht zeigt die Quote je Person; „Excel-Datei“ lädt alle Termine als Tabelle herunter.</p>
@@ -408,6 +438,9 @@
       if (b.dataset.tab === "lehrkraefte") lehrkraefteLaden();
       if (b.dataset.tab === "planung") planungLaden();
       if (b.dataset.tab === "teile") wikiLaden();
+      if (b.dataset.tab === "konten") kontenLaden();
+      $("#regeln-form").style.display = b.dataset.tab === "zugaenge" ? "grid" : "none";
+      if (b.dataset.tab === "zugaenge") $("#r-text").value = einstellungen.regeln || "";
       if (b.dataset.tab === "startseite") { fotosLaden(); preiseFuellen(); }
       if (b.dataset.tab === "mitglieder") mitgliederLaden();
       if (b.dataset.tab === "anwesenheit") anwesenheitLaden();
@@ -996,6 +1029,46 @@
       wiki.teile.slice().sort((a, b) => name(a.geraet_id).localeCompare(name(b.geraet_id))).forEach(t => zeilen.push([name(t.geraet_id), t.bezeichnung, t.artikelnummer, t.haendler, t.link,
         t.preis != null ? zahlDE(t.preis) : "", t.packung, t.bestand ?? "", t.mindestbestand ?? "", nachbestellen(t) ? "ja" : "", datum(t.zuletzt_bestellt), t.notiz]));
       csvHerunterladen("Bestellteile_Innovativ_AG_" + heute() + ".csv", zeilen);
+    });
+
+    // ---------- Regeln ----------
+    $("#regeln-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try { await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: { regeln: $("#r-text").value.trim() } }); einstellungen.regeln = $("#r-text").value.trim(); meldung("Regeln gespeichert.", true); }
+      catch (e) { fehler(e); }
+    });
+
+    // ---------- Konten ----------
+    let konten = [], kBearbeiten = null;
+    async function kontenLaden() {
+      try {
+        konten = await api("iag_v_konten", { p_token: token() });
+        $("#k-tabelle").innerHTML = konten.length ? konten.map(k => {
+          const u = IAG.sichereUrl(k.link);
+          return `<tr><td><strong>${esc(k.dienst)}</strong>${u ? `<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Zur Anmeldung</a>` : ""}</td>
+            <td data-l="Anmeldung mit">${esc(k.login)}</td><td data-l="Hinweis">${esc(k.hinweis)}</td>
+            <td><div class="row"><button class="button ghost small" data-k="bearbeiten" data-id="${esc(k.id)}">Bearbeiten</button><button class="button danger small" data-k="loeschen" data-id="${esc(k.id)}">Löschen</button></div></td></tr>`;
+        }).join("") : '<tr><td colspan="4" class="muted">Noch keine Konten eingetragen.</td></tr>';
+      } catch (e) { fehler(e); }
+    }
+    function kFormLeeren() { kBearbeiten = null; $("#k-form").reset(); $("#k-form-titel").textContent = "Konto eintragen"; $("#k-ok").textContent = "Eintragen"; $("#k-abbrechen").hidden = true; }
+    $("#k-abbrechen").addEventListener("click", kFormLeeren);
+    $("#k-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try {
+        await api("iag_v_konto_speichern", { p_token: token(), p_id: kBearbeiten, p_daten: { dienst: $("#k-dienst").value, login: $("#k-login").value, link: $("#k-link").value, hinweis: $("#k-hinweis").value } });
+        meldung("Konto gespeichert.", true); kFormLeeren(); kontenLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#k-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-k]"); if (!b) return;
+      const k = konten.find(x => x.id === b.dataset.id);
+      if (b.dataset.k === "bearbeiten") {
+        kBearbeiten = k.id; $("#k-dienst").value = k.dienst; $("#k-login").value = k.login; $("#k-link").value = k.link; $("#k-hinweis").value = k.hinweis;
+        $("#k-form-titel").textContent = "Konto bearbeiten"; $("#k-ok").textContent = "Änderung speichern"; $("#k-abbrechen").hidden = false;
+      } else if (confirm(`Konto „${k.dienst}“ aus der Liste entfernen?`)) {
+        try { await api("iag_v_konto_loeschen", { p_token: token(), p_id: k.id }); meldung("Konto entfernt.", true); kontenLaden(); } catch (e) { fehler(e); }
+      }
     });
 
     // ---------- Start ----------

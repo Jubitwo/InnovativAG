@@ -433,7 +433,7 @@ begin
   perform public.iag__nur_lehrkraft(p_token);
   for k, v in select key, value from jsonb_each_text(p_werte) loop
     if k not in ('logo', 'ag_name', 'slogan', 'einleitung', 'ueber_uns',
-                 'kontakt', 'termine', 'aktuelles', 'preise') then
+                 'kontakt', 'termine', 'aktuelles', 'preise', 'regeln') then
       raise exception 'UNBEKANNTE_EINSTELLUNG' using hint = k;
     end if;
     if k = 'logo' then
@@ -1030,6 +1030,128 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Protokolle (Wochenübersicht): AG-Mitglieder und Lehrkräfte schreiben,
+-- nur Lehrkräfte löschen. Regeln (Einstellung 'regeln') für den Projektbereich.
+-- ---------------------------------------------------------------------
+create table if not exists public.iag_protokolle (
+  id            uuid primary key default gen_random_uuid(),
+  datum         date not null default current_date,
+  ziele         text not null default '',
+  fortschritte  text not null default '',
+  offen         text not null default '',
+  probleme      text not null default '',
+  loesungen     text not null default '',
+  naechste      text not null default '',
+  verfasst_von  text not null default '',
+  erstellt      timestamptz not null default now(),
+  geaendert     timestamptz not null default now()
+);
+alter table public.iag_protokolle enable row level security;
+revoke all on public.iag_protokolle from anon, authenticated;
+
+create or replace function public.iag_protokolle_liste(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if public.iag__rolle(p_token) is null then
+    raise exception 'NICHT_ANGEMELDET' using hint = 'Bitte neu anmelden.';
+  end if;
+  return json_build_object(
+    'regeln', (select wert from public.iag_einstellungen where schluessel = 'regeln'),
+    'protokolle', coalesce((select json_agg(json_build_object('id', id, 'datum', datum, 'ziele', ziele, 'fortschritte', fortschritte,
+        'offen', offen, 'probleme', probleme, 'loesungen', loesungen, 'naechste', naechste, 'verfasst_von', verfasst_von,
+        'geaendert', geaendert) order by datum desc, erstellt desc) from public.iag_protokolle), '[]'::json));
+end $$;
+
+create or replace function public.iag_protokoll_speichern(p_token text, p_id uuid, p_daten jsonb) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare v_id uuid; v_datum date;
+begin
+  if public.iag__rolle(p_token) is null then
+    raise exception 'NICHT_ANGEMELDET' using hint = 'Bitte neu anmelden.';
+  end if;
+  if length(p_daten::text) > 20000 then
+    raise exception 'ZU_GROSS' using hint = 'Das Protokoll ist zu lang.';
+  end if;
+  begin v_datum := coalesce(nullif(p_daten->>'datum', '')::date, current_date);
+  exception when others then raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte ein gültiges Datum wählen.'; end;
+  if p_id is null then
+    insert into public.iag_protokolle(datum, ziele, fortschritte, offen, probleme, loesungen, naechste, verfasst_von)
+      values (v_datum, coalesce(p_daten->>'ziele', ''), coalesce(p_daten->>'fortschritte', ''), coalesce(p_daten->>'offen', ''),
+              coalesce(p_daten->>'probleme', ''), coalesce(p_daten->>'loesungen', ''), coalesce(p_daten->>'naechste', ''),
+              left(coalesce(p_daten->>'verfasst_von', ''), 120))
+      returning id into v_id;
+  else
+    update public.iag_protokolle set datum = v_datum, ziele = coalesce(p_daten->>'ziele', ''),
+        fortschritte = coalesce(p_daten->>'fortschritte', ''), offen = coalesce(p_daten->>'offen', ''),
+        probleme = coalesce(p_daten->>'probleme', ''), loesungen = coalesce(p_daten->>'loesungen', ''),
+        naechste = coalesce(p_daten->>'naechste', ''), verfasst_von = left(coalesce(p_daten->>'verfasst_von', ''), 120),
+        geaendert = now()
+      where id = p_id returning id into v_id;
+  end if;
+  return json_build_object('id', v_id);
+end $$;
+
+create or replace function public.iag_v_protokoll_loeschen(p_token text, p_id uuid) returns json
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  delete from public.iag_protokolle where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Konten der AG (nur Lehrkräfte) – bewusst OHNE Passwörter
+-- ---------------------------------------------------------------------
+create table if not exists public.iag_konten (
+  id        uuid primary key default gen_random_uuid(),
+  dienst    text not null,
+  login     text not null default '',
+  link      text not null default '',
+  hinweis   text not null default '',
+  erstellt  timestamptz not null default now()
+);
+alter table public.iag_konten enable row level security;
+revoke all on public.iag_konten from anon, authenticated;
+
+create or replace function public.iag_v_konten(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return coalesce((select json_agg(json_build_object('id', id, 'dienst', dienst, 'login', login, 'link', link, 'hinweis', hinweis) order by dienst)
+                   from public.iag_konten), '[]'::json);
+end $$;
+
+create or replace function public.iag_v_konto_speichern(p_token text, p_id uuid, p_daten jsonb) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare v_id uuid; v_link text;
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  if length(trim(coalesce(p_daten->>'dienst', ''))) < 2 then
+    raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte den Dienst eintragen (z. B. Bambu Lab).';
+  end if;
+  v_link := trim(coalesce(p_daten->>'link', ''));
+  if v_link <> '' and v_link !~* '^https?://' then v_link := 'https://' || v_link; end if;
+  if p_id is null then
+    insert into public.iag_konten(dienst, login, link, hinweis)
+      values (left(trim(p_daten->>'dienst'), 80), left(trim(coalesce(p_daten->>'login', '')), 120), left(v_link, 300), left(coalesce(p_daten->>'hinweis', ''), 500))
+      returning id into v_id;
+  else
+    update public.iag_konten set dienst = left(trim(p_daten->>'dienst'), 80), login = left(trim(coalesce(p_daten->>'login', '')), 120),
+        link = left(v_link, 300), hinweis = left(coalesce(p_daten->>'hinweis', ''), 500)
+      where id = p_id returning id into v_id;
+  end if;
+  return json_build_object('id', v_id);
+end $$;
+
+create or replace function public.iag_v_konto_loeschen(p_token text, p_id uuid) returns json
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  delete from public.iag_konten where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- ---------------------------------------------------------------------
 -- Ersteinrichtung (nur im SQL-Editor ausführbar, NICHT über die Webseite)
 -- ---------------------------------------------------------------------
 create or replace function public.iag_ersteinrichtung(p_name text, p_benutzername text,
@@ -1106,7 +1228,13 @@ grant execute on function
   public.iag_v_geraet_speichern(text, uuid, jsonb),
   public.iag_v_geraet_loeschen(text, uuid),
   public.iag_v_teil_speichern(text, uuid, jsonb),
-  public.iag_v_teil_loeschen(text, uuid)
+  public.iag_v_teil_loeschen(text, uuid),
+  public.iag_protokolle_liste(text),
+  public.iag_protokoll_speichern(text, uuid, jsonb),
+  public.iag_v_protokoll_loeschen(text, uuid),
+  public.iag_v_konten(text),
+  public.iag_v_konto_speichern(text, uuid, jsonb),
+  public.iag_v_konto_loeschen(text, uuid)
 to anon, authenticated;
 
 -- iag_ersteinrichtung bleibt bewusst gesperrt (nur SQL-Editor).
