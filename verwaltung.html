@@ -40,6 +40,20 @@
     .status-wahl button[aria-pressed="true"][data-s="anwesend"] { background: var(--green); border-color: var(--green); color: #fff; }
     .status-wahl button[aria-pressed="true"][data-s="entschuldigt"] { background: #b98500; border-color: #b98500; color: #fff; }
     .status-wahl button[aria-pressed="true"][data-s="fehlt"] { background: var(--red); border-color: var(--red); color: #fff; }
+    .raster-rahmen { overflow-x: auto; }
+    table.raster th, table.raster td { vertical-align: middle; }
+    table.raster th.termin, table.raster td.zelle { text-align: center; min-width: 92px; }
+    table.raster th.termin.heute { color: var(--teal, #007f99); }
+    table.raster th.termin button { margin-top: 4px; min-height: 30px; padding: 0 8px; font-size: .72rem; text-transform: none; letter-spacing: 0; }
+    table.raster td.name { position: sticky; left: 0; background: #fff; z-index: 1; }
+    select.a-wahl { min-height: 40px; width: 78px; border: 1px solid var(--line); border-radius: 10px; font-size: 1.05rem; font-weight: 800; text-align: center; text-align-last: center; background: #fff; color: #3c4445; cursor: pointer; }
+    select.a-wahl:disabled { opacity: .45; cursor: not-allowed; }
+    select.a-wahl.anwesend, .a-sym.anwesend { background: var(--green); border-color: var(--green); color: #fff; }
+    select.a-wahl.entschuldigt, .a-sym.entschuldigt { background: #b98500; border-color: #b98500; color: #fff; }
+    select.a-wahl.fehlt, .a-sym.fehlt { background: var(--red); border-color: var(--red); color: #fff; }
+    select.a-wahl option { background: #fff; color: #1f2626; }
+    .a-sym { display: inline-block; min-width: 1.5em; padding: 0 4px; border-radius: 6px; text-align: center; font-weight: 800; }
+    .protokoll-rahmen { max-height: 360px; overflow: auto; }
     .formzeile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
     .formzeile .breit { grid-column: span 2; }
     @media (max-width: 760px) { .kennzahlen { grid-template-columns: 1fr; } .formzeile { grid-template-columns: 1fr 1fr; } .formzeile .breit { grid-column: 1 / -1; } }
@@ -58,6 +72,9 @@
       tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
       td { padding: 3px 0; border: 0; }
       td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .8rem; font-weight: 750; }
+      table.raster { display: table; } table.raster thead { display: table-header-group; } table.raster tbody { display: table-row-group; }
+      table.raster tr { display: table-row; padding: 0; } table.raster td, table.raster th { display: table-cell; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+      table.raster th.termin, table.raster td.zelle { min-width: 82px; }
     }
   </style>
 </head>
@@ -279,13 +296,15 @@
       <!-- Anwesenheit -->
       <div class="panel card" id="panel-anwesenheit">
         <h2>Anwesenheit</h2>
-        <div class="row" style="align-items:end">
-          <div class="field"><label for="a-datum">AG-Termin</label><input id="a-datum" type="date"></div>
-          <button class="button ghost small" type="button" id="a-alle">Alle anwesend</button>
+        <div class="row" style="align-items:center">
+          <button class="button ghost small" type="button" id="a-frueher" aria-label="5 Termine früher">‹ früher</button>
+          <strong id="a-zeitraum" aria-live="polite"></strong>
+          <button class="button ghost small" type="button" id="a-spaeter" aria-label="5 Termine später">später ›</button>
+          <button class="button ghost small" type="button" id="a-heute">Aktuelle Termine</button>
         </div>
-        <p class="help">Antippen speichert sofort. Nochmal antippen hebt die Auswahl auf.</p>
-        <div style="overflow-x:auto"><table>
-          <thead><tr><th>Name</th><th>Klasse</th><th>Status</th></tr></thead>
+        <p class="help">Pro Termin ein Feld: <span class="a-sym anwesend">✓</span> anwesend · <span class="a-sym entschuldigt">E</span> entschuldigt · <span class="a-sym fehlt">✗</span> fehlt. Ein leeres Feld wird sofort gespeichert. Ein bestehender Eintrag lässt sich nur nach Rückfrage ändern oder entfernen – jede Änderung wird mit deinem Namen protokolliert.</p>
+        <div class="raster-rahmen"><table class="raster">
+          <thead id="a-kopf"></thead>
           <tbody id="a-tabelle"></tbody>
         </table></div>
         <p class="small" id="a-stand" role="status"></p>
@@ -296,6 +315,12 @@
           <tbody id="a-uebersicht"></tbody>
         </table></div>
         <div class="row"><button class="button ghost small" type="button" id="a-export">Anwesenheit als Excel-Datei (CSV)</button></div>
+        <h3 style="margin-top:10px">Änderungsprotokoll</h3>
+        <p class="muted small">Jede Änderung oder Entfernung eines bestehenden Eintrags – mit Zeitpunkt und Lehrkraft. Das Protokoll kann über die Seite nicht gelöscht werden.</p>
+        <div class="protokoll-rahmen"><table>
+          <thead><tr><th>Zeitpunkt</th><th>Lehrkraft</th><th>Mitglied</th><th>Termin</th><th>Änderung</th></tr></thead>
+          <tbody id="a-log"></tbody>
+        </table></div>
       </div>
 
       <!-- Finanzen -->
@@ -343,7 +368,7 @@
           <p><strong>Konten:</strong> Übersicht, welche Online-Konten die AG hat und mit welcher Anmeldung – absichtlich ohne Passwörter.</p>
           <p><strong>Bestellteile:</strong> Für jedes Gerät (z. B. „3D-Drucker Harald“) Hersteller, Typ und Seriennummer hinterlegen und die passenden Ersatz- und Verbrauchsteile mit Artikelnummer, Händler, Link und Preis zuordnen. Wer Bestand und Mindestbestand einträgt, sieht automatisch „nachbestellen“. „Heute bestellt“ trägt das Datum ein.</p>
           <p><strong>Mitglieder:</strong> Vor- und Nachname, Klasse, Rolle und Eintritt. Wer die AG verlässt, wird mit „Bearbeiten“ → „noch aktiv“ abgehakt; die Anwesenheit bleibt dann für die Statistik erhalten.</p>
-          <p><strong>Anwesenheit:</strong> Termin wählen (vorausgefüllt mit dem aktuellen bzw. letzten Mittwoch) und pro Person anwesend, entschuldigt oder fehlt antippen – es wird sofort gespeichert. Die Übersicht zeigt die Quote je Person; „Excel-Datei“ lädt alle Termine als Tabelle herunter.</p>
+          <p><strong>Anwesenheit:</strong> Die Tabelle zeigt alle aktiven Mitglieder und immer 5 Mittwoche (den aktuellen und die 4 davor); mit „‹ früher“ und „später ›“ blätterst du. Pro Feld wählst du ✓ anwesend, E entschuldigt oder ✗ fehlt. Ein leeres Feld wird sofort gespeichert; „alle ✓“ füllt nur die leeren Felder eines Termins. Einen bestehenden Eintrag ändern oder entfernen geht nur nach Rückfrage – das landet mit Zeitpunkt und deinem Namen im Änderungsprotokoll, das sich nicht löschen lässt. Wer ausgetreten ist (Mitglieder → „noch aktiv“ abhaken), erscheint nicht mehr in Tabelle und Übersicht; die Einträge bleiben in der Excel-Datei erhalten.</p>
           <p><strong>Einnahmen &amp; Ausgaben:</strong> Jede Buchung mit Datum, Betrag, Beschreibung, optional Kategorie, Projekt und Belegfoto. Der Kassenstand wird automatisch berechnet. „Excel-Datei“ erzeugt eine Liste für Abrechnung oder Schulleitung.</p>
           <p><strong>Und das Bestellformular?</strong> Es ist unverändert unter „Bestellung“ erreichbar und öffnet wie bisher eine vorbereitete E-Mail.</p>
         </div>
@@ -757,51 +782,110 @@
       }
     });
 
-    // ---------- Anwesenheit ----------
-    let anwesenheit = [];
+    // ---------- Anwesenheit (5 Termine als Raster) ----------
+    const A_SYM = { anwesend: "✓", entschuldigt: "E", fehlt: "✗" };
+    const A_NAME = { anwesend: "anwesend", entschuldigt: "entschuldigt", fehlt: "fehlt" };
+    let aBis = null, aTermine = [], aMitglieder = [], aEintraege = {};
+    const isoTag = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+    function mittwochePlus(iso, wochen) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 7 * wochen); return isoTag(d); }
+    const kurzDatum = iso => new Date(iso + "T12:00:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+    const aKey = (d, id) => d + "|" + id;
     async function anwesenheitLaden() {
-      if (!$("#a-datum").value) $("#a-datum").value = letzterMittwoch();
+      if (!aBis) aBis = letzterMittwoch();
+      aTermine = [-4, -3, -2, -1, 0].map(w => mittwochePlus(aBis, w));
+      $("#a-zeitraum").textContent = `${kurzDatum(aTermine[0])} – ${kurzDatum(aTermine[4])}`;
+      $("#a-spaeter").disabled = aBis >= letzterMittwoch();
       try {
-        anwesenheit = await api("iag_v_anwesenheit", { p_token: token(), p_datum: $("#a-datum").value });
+        const r = await api("iag_v_anwesenheit_raster", { p_token: token(), p_von: aTermine[0], p_bis: aTermine[4] });
+        aMitglieder = r.mitglieder; aEintraege = {};
+        r.eintraege.forEach(e => { aEintraege[aKey(e.datum, e.mitglied_id)] = e; });
         anwesenheitZeichnen();
-        uebersichtLaden();
+        uebersichtLaden(); protokollLaden();
       } catch (e) { fehler(e); }
     }
     function anwesenheitZeichnen() {
-      const st = [["anwesend", "anwesend"], ["entschuldigt", "entschuldigt"], ["fehlt", "fehlt"]];
-      $("#a-tabelle").innerHTML = anwesenheit.length ? anwesenheit.map(a => `
-        <tr><td><strong>${esc(nameVon(a))}</strong></td><td data-l="Klasse">${esc(a.klasse)}</td>
-        <td><div class="status-wahl" role="group" aria-label="Status ${esc(nameVon(a))}">${st.map(([k, n]) => `<button type="button" data-s="${k}" data-id="${esc(a.mitglied_id)}" aria-pressed="${a.status === k}">${n}</button>`).join("")}</div></td></tr>`).join("")
-        : `<tr><td colspan="3" class="muted">Noch keine aktiven Mitglieder – bitte zuerst unter „Mitglieder“ eintragen.</td></tr>`;
-      const n = anwesenheit.filter(a => a.status === "anwesend").length;
-      $("#a-stand").textContent = anwesenheit.length ? `${n} von ${anwesenheit.length} anwesend · ${anwesenheit.filter(a => !a.status).length} noch nicht erfasst` : "";
+      const h = heute();
+      $("#a-kopf").innerHTML = `<tr><th>Name</th>${aTermine.map(t => `<th class="termin${t === letzterMittwoch() ? " heute" : ""}">Mi ${esc(kurzDatum(t))}${t <= h ? `<br><button type="button" class="button ghost small" data-alle="${t}" title="Alle leeren Felder dieses Termins auf anwesend setzen">alle ✓</button>` : ""}</th>`).join("")}</tr>`;
+      if (!aMitglieder.length) {
+        $("#a-tabelle").innerHTML = `<tr><td colspan="6" class="muted">Noch keine aktiven Mitglieder – bitte zuerst unter „Mitglieder“ eintragen.</td></tr>`;
+        $("#a-stand").textContent = ""; return;
+      }
+      $("#a-tabelle").innerHTML = aMitglieder.map(m => `<tr><td class="name"><strong>${esc(nameVon(m))}</strong><br><span class="muted small">${esc(m.klasse)}</span></td>${aTermine.map(t => {
+        const e = aEintraege[aKey(t, m.id)], st = e ? e.status : "";
+        const titel = e ? `${A_NAME[st]}${e.erfasst_von ? " – erfasst von " + e.erfasst_von : ""}${e.erfasst_am ? ", " + new Date(e.erfasst_am).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : ""}` : "noch nicht erfasst";
+        return `<td class="zelle"><select class="a-wahl ${st}" data-d="${t}" data-id="${esc(m.id)}" aria-label="${esc(nameVon(m))}, ${esc(kurzDatum(t))}" title="${esc(titel)}"${t > h ? " disabled" : ""}>
+          <option value=""${st ? "" : " selected"}>–</option>${Object.keys(A_SYM).map(k => `<option value="${k}"${st === k ? " selected" : ""}>${A_SYM[k]} ${A_NAME[k]}</option>`).join("")}</select></td>`;
+      }).join("")}</tr>`).join("");
+      // Im Feld nur das Symbol zeigen, in der Liste Symbol + Wort
+      $("#a-tabelle").querySelectorAll("select.a-wahl").forEach(symbolAnzeigen);
+      const letzter = aTermine.filter(t => t <= h).pop();
+      if (letzter) {
+        const n = aMitglieder.filter(m => (aEintraege[aKey(letzter, m.id)] || {}).status === "anwesend").length;
+        const offen = aMitglieder.filter(m => !aEintraege[aKey(letzter, m.id)]).length;
+        $("#a-stand").textContent = `Mi ${kurzDatum(letzter)}: ${n} von ${aMitglieder.length} anwesend · ${offen} noch nicht erfasst`;
+      } else $("#a-stand").textContent = "";
     }
-    async function statusSetzen(eintraege) {
+    function symbolAnzeigen(sel) {
+      [...sel.options].forEach(o => { o.textContent = o.value ? A_SYM[o.value] + " " + A_NAME[o.value] : "–"; });
+      if (sel.value) sel.options[sel.selectedIndex].textContent = A_SYM[sel.value];
+    }
+    $("#a-tabelle").addEventListener("focusin", ev => { const sel = ev.target.closest("select.a-wahl"); if (sel) [...sel.options].forEach(o => { o.textContent = o.value ? A_SYM[o.value] + " " + A_NAME[o.value] : "–"; }); });
+    $("#a-tabelle").addEventListener("focusout", ev => { const sel = ev.target.closest("select.a-wahl"); if (sel) symbolAnzeigen(sel); });
+    $("#a-tabelle").addEventListener("change", async ev => {
+      const sel = ev.target.closest("select.a-wahl"); if (!sel) return;
+      const d = sel.dataset.d, id = sel.dataset.id, alt = (aEintraege[aKey(d, id)] || {}).status || "", neu = sel.value;
+      const m = aMitglieder.find(x => x.id === id);
+      const zuruck = () => { sel.value = alt; sel.className = "a-wahl " + alt; symbolAnzeigen(sel); };
+      let bestaetigt = false;
+      if (alt) {
+        const frage = neu
+          ? `Eintrag wirklich ändern?\n\n${nameVon(m)}, Mittwoch ${kurzDatum(d)}:\n„${A_NAME[alt]}“ → „${A_NAME[neu]}“\n\nDie Änderung wird mit deinem Namen protokolliert.`
+          : `Eintrag wirklich entfernen?\n\n${nameVon(m)}, Mittwoch ${kurzDatum(d)}: „${A_NAME[alt]}“ wird gelöscht.\n\nDie Änderung wird mit deinem Namen protokolliert.`;
+        if (!confirm(frage)) { zuruck(); return; }
+        bestaetigt = true;
+      }
+      sel.disabled = true;
       try {
-        await api("iag_v_anwesenheit_setzen", { p_token: token(), p_datum: $("#a-datum").value, p_eintraege: eintraege });
-        eintraege.forEach(e => { const a = anwesenheit.find(x => x.mitglied_id === e.mitglied_id); if (a) a.status = e.status || null; });
-        anwesenheitZeichnen(); uebersichtLaden();
+        await api("iag_v_anwesenheit_eintragen", { p_token: token(), p_datum: d, p_mitglied: id, p_status: neu, p_alt: alt, p_bestaetigt: bestaetigt });
+        if (neu) aEintraege[aKey(d, id)] = { datum: d, mitglied_id: id, status: neu, erfasst_von: (sitzung.get() || {}).name || "dir", erfasst_am: new Date().toISOString() };
+        else delete aEintraege[aKey(d, id)];
+        if (alt) meldung(`Geändert: ${nameVon(m)}, ${kurzDatum(d)} – „${A_NAME[alt]}“ → „${neu ? A_NAME[neu] : "leer"}“.`, true);
+        anwesenheitZeichnen(); uebersichtLaden(); if (alt) protokollLaden();
+      } catch (e) {
+        zuruck(); sel.disabled = false; fehler(e);
+        if (e.code === "KONFLIKT") anwesenheitLaden();
+      }
+    });
+    $("#a-kopf").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-alle]"); if (!b) return;
+      const d = b.dataset.alle, offen = aMitglieder.filter(m => !aEintraege[aKey(d, m.id)]);
+      if (!offen.length) { meldung("Am " + kurzDatum(d) + " sind bereits alle erfasst.", true); return; }
+      if (!confirm(`${offen.length} noch leere Felder am ${kurzDatum(d)} auf „anwesend“ setzen?\nBestehende Einträge bleiben unverändert.`)) return;
+      try {
+        await api("iag_v_anwesenheit_setzen", { p_token: token(), p_datum: d, p_eintraege: offen.map(m => ({ mitglied_id: m.id, status: "anwesend" })) });
+        anwesenheitLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#a-frueher").addEventListener("click", () => { aBis = mittwochePlus(aBis, -5); anwesenheitLaden(); });
+    $("#a-spaeter").addEventListener("click", () => { const n = mittwochePlus(aBis, 5); aBis = n > letzterMittwoch() ? letzterMittwoch() : n; anwesenheitLaden(); });
+    $("#a-heute").addEventListener("click", () => { aBis = letzterMittwoch(); anwesenheitLaden(); });
+    async function protokollLaden() {
+      try {
+        const l = await api("iag_v_anwesenheit_protokoll", { p_token: token() });
+        $("#a-log").innerHTML = l.length ? l.map(x => `<tr><td>${esc(new Date(x.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }))}</td>
+          <td data-l="Lehrkraft">${esc(x.lehrkraft)}</td><td data-l="Mitglied">${esc(x.mitglied)}</td><td data-l="Termin">${esc(datum(x.datum))}</td>
+          <td data-l="Änderung">${esc(x.alt ? A_NAME[x.alt] : "leer")} → ${esc(x.neu ? A_NAME[x.neu] : "entfernt")}</td></tr>`).join("")
+          : `<tr><td colspan="5" class="muted">Noch keine Änderungen.</td></tr>`;
       } catch (e) { fehler(e); }
     }
-    $("#a-datum").addEventListener("change", anwesenheitLaden);
-    $("#a-tabelle").addEventListener("click", ev => {
-      const b = ev.target.closest("button[data-s]"); if (!b) return;
-      const a = anwesenheit.find(x => x.mitglied_id === b.dataset.id);
-      statusSetzen([{ mitglied_id: a.mitglied_id, status: a.status === b.dataset.s ? "" : b.dataset.s }]);
-    });
-    $("#a-alle").addEventListener("click", () => {
-      const offen = anwesenheit.filter(a => !a.status);
-      if (!offen.length) { meldung("Alle sind bereits erfasst.", true); return; }
-      statusSetzen(offen.map(a => ({ mitglied_id: a.mitglied_id, status: "anwesend" })));
-    });
     let uebersicht = null;
     async function uebersichtLaden() {
       try {
         uebersicht = await api("iag_v_anwesenheit_uebersicht", { p_token: token() });
-        $("#a-termine").textContent = uebersicht.termine.length ? `${uebersicht.termine.length} erfasste Termine, zuletzt am ${datum(uebersicht.termine[0])}.` : "Noch keine Termine erfasst.";
-        $("#a-uebersicht").innerHTML = uebersicht.mitglieder.filter(m => m.aktiv || (m.anwesend + m.entschuldigt + m.fehlt)).map(m => {
+        $("#a-termine").textContent = uebersicht.termine.length ? `${uebersicht.termine.length} ${uebersicht.termine.length === 1 ? "erfasster Termin" : "erfasste Termine"}, zuletzt am ${datum(uebersicht.termine[0])}. Nur aktive Mitglieder; Ausgetretene stehen weiter in der Excel-Datei.` : "Noch keine Termine erfasst.";
+        $("#a-uebersicht").innerHTML = uebersicht.mitglieder.filter(m => m.aktiv).map(m => {
           const erfasst = m.anwesend + m.entschuldigt + m.fehlt;
-          return `<tr class="${m.aktiv ? "" : "ausgetreten"}"><td>${esc(nameVon(m))}</td><td data-l="Klasse">${esc(m.klasse)}</td>
+          return `<tr><td>${esc(nameVon(m))}</td><td data-l="Klasse">${esc(m.klasse)}</td>
             <td data-l="anwesend">${m.anwesend}</td><td data-l="entschuldigt">${m.entschuldigt}</td><td data-l="fehlt">${m.fehlt}</td>
             <td data-l="Quote">${erfasst ? Math.round(m.anwesend / erfasst * 100) + " %" : "–"}</td></tr>`;
         }).join("");

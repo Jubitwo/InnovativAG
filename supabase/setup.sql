@@ -131,6 +131,11 @@ language sql stable set search_path = public as $$
     and rolle = 'lehrkraft'
 $$;
 
+create or replace function public.iag__lehrkraft_name(p_token text) returns text
+language sql stable set search_path = public as $$
+  select coalesce((select name from public.iag_lehrkraefte where id = public.iag__lehrkraft_id(p_token)), 'Lehrkraft')
+$$;
+
 create or replace function public.iag__nur_lehrkraft(p_token text) returns void
 language plpgsql stable set search_path = public as $$
 begin
@@ -580,10 +585,25 @@ create table if not exists public.iag_finanzen (
   erstellt     timestamptz not null default now()
 );
 
+-- Wer hat einen Anwesenheits-Eintrag zuletzt gesetzt, und Änderungsprotokoll (nicht löschbar über die Seite)
+alter table public.iag_anwesenheit add column if not exists erfasst_von text;
+alter table public.iag_anwesenheit add column if not exists erfasst_am timestamptz;
+create table if not exists public.iag_anwesenheit_log (
+  id          bigserial primary key,
+  zeit        timestamptz not null default now(),
+  lehrkraft   text not null,
+  datum       date not null,
+  mitglied_id uuid,              -- bewusst ohne Verknüpfung: das Protokoll bleibt, auch wenn ein Mitglied gelöscht wird
+  mitglied    text not null,
+  alt         text,
+  neu         text
+);
+
 alter table public.iag_mitglieder  enable row level security;
 alter table public.iag_anwesenheit enable row level security;
 alter table public.iag_finanzen    enable row level security;
-revoke all on public.iag_mitglieder, public.iag_anwesenheit, public.iag_finanzen from anon, authenticated;
+alter table public.iag_anwesenheit_log enable row level security;
+revoke all on public.iag_mitglieder, public.iag_anwesenheit, public.iag_finanzen, public.iag_anwesenheit_log from anon, authenticated;
 
 -- Mitglieder
 create or replace function public.iag_v_mitglieder(p_token text) returns json
@@ -643,25 +663,86 @@ begin
            where m.aktiv or a.status is not null), '[]'::json);
 end $$;
 
+-- „Alle anwesend“: füllt nur noch leere Felder eines Termins; bestehende Einträge bleiben unberührt
 create or replace function public.iag_v_anwesenheit_setzen(p_token text, p_datum date, p_eintraege jsonb) returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare e jsonb;
+declare e jsonb; v_lk text; v_n int := 0; v_c int;
 begin
   perform public.iag__nur_lehrkraft(p_token);
+  v_lk := public.iag__lehrkraft_name(p_token);
   if p_datum is null then raise exception 'ANGABEN_FEHLEN' using hint = 'Bitte ein Datum wählen.'; end if;
   for e in select * from jsonb_array_elements(coalesce(p_eintraege, '[]'::jsonb)) loop
-    if coalesce(e->>'status', '') not in ('', 'anwesend', 'entschuldigt', 'fehlt') then
+    if coalesce(e->>'status', '') = '' then continue; end if;
+    if e->>'status' not in ('anwesend', 'entschuldigt', 'fehlt') then
       raise exception 'ANGABEN_FEHLEN' using hint = 'Unbekannter Anwesenheits-Status.';
     end if;
-    if coalesce(e->>'status', '') = '' then
-      delete from public.iag_anwesenheit where datum = p_datum and mitglied_id = (e->>'mitglied_id')::uuid;
-    else
-      insert into public.iag_anwesenheit(datum, mitglied_id, status)
-        values (p_datum, (e->>'mitglied_id')::uuid, e->>'status')
-        on conflict (datum, mitglied_id) do update set status = excluded.status;
-    end if;
+    insert into public.iag_anwesenheit(datum, mitglied_id, status, erfasst_von, erfasst_am)
+      select p_datum, m.id, e->>'status', v_lk, now() from public.iag_mitglieder m where m.id = (e->>'mitglied_id')::uuid
+      on conflict (datum, mitglied_id) do nothing;
+    get diagnostics v_c = row_count; v_n := v_n + v_c;
   end loop;
+  return json_build_object('ok', true, 'neu', v_n);
+end $$;
+
+-- Ein einzelnes Feld setzen. Leeres Feld: sofort. Bestehenden Eintrag ändern/entfernen: nur mit p_bestaetigt
+-- und nur, wenn p_alt noch dem gespeicherten Stand entspricht. Jede Änderung landet im Protokoll.
+create or replace function public.iag_v_anwesenheit_eintragen(p_token text, p_datum date, p_mitglied uuid,
+  p_status text, p_alt text, p_bestaetigt boolean) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare v_alt text; v_neu text := nullif(p_status, ''); v_lk text; v_name text;
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  v_lk := public.iag__lehrkraft_name(p_token);
+  if p_datum is null or p_mitglied is null then raise exception 'ANGABEN_FEHLEN' using hint = 'Termin und Mitglied fehlen.'; end if;
+  if v_neu is not null and v_neu not in ('anwesend', 'entschuldigt', 'fehlt') then
+    raise exception 'ANGABEN_FEHLEN' using hint = 'Unbekannter Anwesenheits-Status.';
+  end if;
+  select trim(vorname || ' ' || coalesce(nachname, '')) into v_name from public.iag_mitglieder where id = p_mitglied;
+  if v_name is null then raise exception 'NICHT_GEFUNDEN' using hint = 'Dieses Mitglied gibt es nicht mehr.'; end if;
+  select status into v_alt from public.iag_anwesenheit where datum = p_datum and mitglied_id = p_mitglied for update;
+  if v_alt is not distinct from v_neu then return json_build_object('ok', true); end if;
+  if v_alt is distinct from nullif(p_alt, '') then
+    raise exception 'KONFLIKT' using hint = 'Dieser Eintrag wurde inzwischen von jemand anderem geändert. Die Tabelle wird neu geladen.';
+  end if;
+  if v_alt is null then
+    insert into public.iag_anwesenheit(datum, mitglied_id, status, erfasst_von, erfasst_am) values (p_datum, p_mitglied, v_neu, v_lk, now());
+    return json_build_object('ok', true);
+  end if;
+  if not coalesce(p_bestaetigt, false) then
+    raise exception 'BESTAETIGUNG_NOETIG' using hint = 'Ein bestehender Eintrag kann nur nach Bestätigung geändert werden.';
+  end if;
+  if v_neu is null then
+    delete from public.iag_anwesenheit where datum = p_datum and mitglied_id = p_mitglied;
+  else
+    update public.iag_anwesenheit set status = v_neu, erfasst_von = v_lk, erfasst_am = now()
+      where datum = p_datum and mitglied_id = p_mitglied;
+  end if;
+  insert into public.iag_anwesenheit_log(lehrkraft, datum, mitglied_id, mitglied, alt, neu)
+    values (v_lk, p_datum, p_mitglied, v_name, v_alt, v_neu);
   return json_build_object('ok', true);
+end $$;
+
+-- Raster: aktive Mitglieder und alle Einträge in einem Zeitraum
+create or replace function public.iag_v_anwesenheit_raster(p_token text, p_von date, p_bis date) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return json_build_object(
+    'mitglieder', coalesce((select json_agg(json_build_object('id', m.id, 'vorname', m.vorname, 'nachname', m.nachname, 'klasse', m.klasse)
+                    order by m.klasse, m.nachname, m.vorname) from public.iag_mitglieder m where m.aktiv), '[]'::json),
+    'eintraege', coalesce((select json_agg(json_build_object('datum', a.datum, 'mitglied_id', a.mitglied_id, 'status', a.status,
+                    'erfasst_von', a.erfasst_von, 'erfasst_am', a.erfasst_am))
+                  from public.iag_anwesenheit a where a.datum between p_von and p_bis), '[]'::json));
+end $$;
+
+-- Änderungsprotokoll (neueste zuerst)
+create or replace function public.iag_v_anwesenheit_protokoll(p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.iag__nur_lehrkraft(p_token);
+  return coalesce((select json_agg(json_build_object('zeit', l.zeit, 'lehrkraft', l.lehrkraft, 'datum', l.datum,
+             'mitglied', l.mitglied, 'alt', l.alt, 'neu', l.neu) order by l.zeit desc, l.id desc)
+           from (select * from public.iag_anwesenheit_log order by zeit desc, id desc limit 1000) l), '[]'::json);
 end $$;
 
 -- Übersicht: erfasste Termine und Zählung je Mitglied
@@ -1212,6 +1293,9 @@ grant execute on function
   public.iag_v_mitglied_loeschen(text, uuid),
   public.iag_v_anwesenheit(text, date),
   public.iag_v_anwesenheit_setzen(text, date, jsonb),
+  public.iag_v_anwesenheit_eintragen(text, date, uuid, text, text, boolean),
+  public.iag_v_anwesenheit_raster(text, date, date),
+  public.iag_v_anwesenheit_protokoll(text),
   public.iag_v_anwesenheit_uebersicht(text),
   public.iag_v_finanzen(text),
   public.iag_v_finanz_speichern(text, uuid, jsonb),
