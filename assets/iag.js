@@ -502,7 +502,9 @@
     const R = window.IAG_RECHTLICHES || {};
     let gesetzt = false;
     document.querySelectorAll("[data-link]").forEach(a => {
-      const u = sichereUrl(R[a.dataset.link]);
+      const wert = String(R[a.dataset.link] || "").trim();
+      if (/^[\w-]+\.html$/.test(wert)) { a.href = wert; gesetzt = true; return; } // eigene Seite, gleicher Tab
+      const u = sichereUrl(wert);
       if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; gesetzt = true; } else { a.remove(); }
     });
     document.querySelectorAll(".rechtliches").forEach(el => { el.hidden = !gesetzt; });

@@ -19,7 +19,8 @@
 
     /* 1 Begrüßung */
     .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 40px; align-items: center; padding-block: 56px 40px; }
-    .hero h1 { margin-bottom: 18px; }
+    .hero h1 { margin-bottom: 10px; font-size: clamp(2.8rem, 7.5vw, 5.2rem); }
+    .slogan { margin: 0 0 18px; color: var(--ink); font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; }
     .hero-copy { max-width: 560px; margin-bottom: 26px; color: var(--muted); font-size: 1.12rem; }
     .hero-logo { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
     .button.haupt { min-height: 58px; padding: 0 40px; border-radius: 14px; font-size: 1.15rem; letter-spacing: .01em; box-shadow: 0 10px 24px rgb(168 77 8 / 30%); }
@@ -31,17 +32,25 @@
     .angebot svg { width: 34px; height: 34px; color: var(--teal); }
     .angebot h3 { margin: 4px 0 0; }
     .angebot p { margin: 0; color: var(--muted); font-size: .92rem; }
-    .angebot-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-    .angebot-fuss p { margin: 0; color: var(--ink); font-size: 1.05rem; font-weight: 650; }
+    .bestellen-gross { display: flex; width: 100%; min-height: 76px; margin-bottom: 18px; font-size: 1.45rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* 3 Über die AG */
-    .ueber { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+    .ueber { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: stretch; }
     .ueber .card { box-shadow: none; }
     .ablauf-zeile { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
     .ablauf-zeile li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--teal-soft); color: #0f4a56; font-weight: 750; font-size: .9rem; }
     .ablauf-zeile li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #fff; font-size: .8rem; }
-    .seitenspalte { display: grid; gap: 16px; }
-    .termin-zeit { display: block; margin-bottom: 8px; font-size: 1.15rem; }
+    .seitenspalte { display: flex; flex-direction: column; gap: 16px; }
+    .seitenspalte .card { flex: 0 0 auto; }
+    .termin-karte { display: flex; flex: 1 1 auto !important; flex-direction: column; gap: 14px; border-color: #bfe0e6 !important; background: linear-gradient(160deg, #fff 0%, var(--teal-soft) 100%); }
+    .termin-kopf { display: flex; align-items: center; gap: 14px; }
+    .termin-kopf svg { width: 46px; height: 46px; flex: 0 0 46px; padding: 10px; border-radius: 14px; background: var(--teal); color: #fff; }
+    .termin-kopf h3 { margin: 0; font-size: 1.15rem; }
+    .termin-tag { margin: 0; color: var(--ink); font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 850; line-height: 1.1; letter-spacing: -.03em; }
+    .termin-uhr { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid #bfe0e6; color: #0f4a56; font-size: 1.1rem; font-weight: 800; }
+    .termin-uhr svg { width: 20px; height: 20px; }
+    .termin-hinweis { margin: auto 0 0; padding-top: 14px; border-top: 1px solid #bfe0e6; color: var(--ink); font-size: 1rem; }
 
     /* 4 Projekte */
     .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
@@ -86,9 +95,7 @@
     @media (max-width: 720px) {
       .hero { grid-template-columns: 1fr; gap: 10px; padding-top: 24px; }
       .hero-logo { order: -1; width: 150px; }
-      .hero .button.haupt { width: 100%; }
       .ueber { grid-template-columns: 1fr; }
-      .angebot-fuss .button { width: 100%; }
       main section { padding-block: 28px; }
     }
     @media (max-width: 460px) { .angebote { grid-template-columns: 1fr; } }
@@ -102,6 +109,8 @@
     <symbol id="ico-drohne" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="13" width="8" height="6" rx="2"/><path d="M12 15l-5-4M20 15l5-4M12 17l-5 4M20 17l5 4"/><path d="M3 10h8M21 10h8M3 22h8M21 22h8"/></symbol>
     <symbol id="ico-film" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="18" height="14" rx="2"/><path d="M22 16l6-3v10l-6-3z"/><circle cx="9" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/></symbol>
     <symbol id="ico-haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></symbol>
+    <symbol id="ico-kalender" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="ico-uhr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="ico-idee" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20a8 8 0 1 1 10 0v3H11z"/><path d="M12 27h8"/></symbol>
   </svg>
 
@@ -122,10 +131,9 @@
     <!-- 1 Begrüßung -->
     <section class="wrap hero" aria-labelledby="titel">
       <div>
-        <p class="eyebrow">Walter Knoll Schulverbund · Schülerfirma</p>
-        <h1 id="titel"><span data-iag-name>Innovativ AG</span><br><span id="slogan" style="color:var(--ink)">Ideen, die man anfassen kann.</span></h1>
+        <h1 id="titel"><span data-iag-name>Innovativ AG</span></h1>
+        <p class="slogan" id="slogan">Ideen, die man anfassen kann.</p>
         <p class="hero-copy pre" id="einleitung">Wir planen, konstruieren und bauen – mit 3D-Drucker, Lasercutter, Drohne und Kamera. Aus einer Idee wird im Team ein fertiges Projekt.</p>
-        <a class="button haupt" href="bestellung.html">Bestellen</a>
         <ul class="vorteile">
           <li><svg aria-hidden="true"><use href="#ico-haken"/></svg>Von Schülerinnen und Schülern gemacht</li>
           <li><svg aria-hidden="true"><use href="#ico-haken"/></svg>Individuell nach deinem Wunsch</li>
@@ -142,11 +150,8 @@
 
     <!-- 2 Unser Angebot -->
     <section class="wrap" aria-labelledby="angebot-titel">
-      <div class="kopf-abschnitt">
-        <p class="eyebrow">Unser Angebot</p>
-        <h2 id="angebot-titel">Das stellen wir für euch her</h2>
-        <p class="muted">Schülerinnen, Schüler, Lehrkräfte und Klassen können bei unserer Schülerfirma bestellen.</p>
-      </div>
+      <h2 id="angebot-titel" class="sr-only">Unser Angebot</h2>
+      <a class="button haupt bestellen-gross" href="bestellung.html">Bestellen</a>
       <div class="angebote">
         <article class="angebot"><svg aria-hidden="true"><use href="#ico-druck"/></svg><h3>3D-Druck &amp; Modellierung</h3><p>Bauteile am Computer entwerfen und Schicht für Schicht drucken.</p></article>
         <article class="angebot"><svg aria-hidden="true"><use href="#ico-laser"/></svg><h3>Lasercutting &amp; Gravur</h3><p>Holz und Acryl präzise schneiden, Namen und Logos gravieren.</p></article>
@@ -157,16 +162,11 @@
         <h3 style="margin:28px 0 0">Beispiele &amp; Preise</h3>
         <div class="preise" id="preise"></div>
       </div>
-      <div class="angebot-fuss">
-        <p>Auch Taschenrechner oder eigene Ideen sind möglich.</p>
-        <a class="button haupt" href="bestellung.html">Bestellen</a>
-      </div>
     </section>
 
     <!-- 3 Über die AG -->
     <section class="wrap" aria-labelledby="ueber-titel">
       <div class="kopf-abschnitt">
-        <p class="eyebrow">Über die AG</p>
         <h2 id="ueber-titel">Wer wir sind</h2>
       </div>
       <div class="ueber">
@@ -181,9 +181,9 @@
           </ol>
         </div>
         <div class="seitenspalte">
-          <div class="card" id="termine-karte" hidden>
-            <p class="eyebrow">AG-Termin</p>
-            <div id="termine"></div>
+          <div class="card termin-karte" id="termine-karte" hidden>
+            <div class="termin-kopf"><svg aria-hidden="true"><use href="#ico-kalender"/></svg><h3>Unsere AG-Zeit</h3></div>
+            <div id="termine" style="display:contents"></div>
           </div>
           <div class="card" id="aktuelles-karte" hidden>
             <p class="eyebrow">Aktuelles</p>
@@ -200,7 +200,6 @@
     <!-- 4 Projekte (nur wenn freigegeben) -->
     <section class="wrap" id="galerie-block" hidden aria-labelledby="galerie-titel">
       <div class="kopf-abschnitt">
-        <p class="eyebrow">Aus der Werkstatt</p>
         <h2 id="galerie-titel">Unsere Projekte</h2>
       </div>
       <div class="galerie" id="galerie"></div>
@@ -230,16 +229,19 @@
       setzen("ueber_uns", e.ueber_uns);
       if (e.ag_name) document.title = e.ag_name + " · Walter Knoll Schulverbund";
 
-      // AG-Termin: erste Zeile hervorgehoben, Rest als normaler Text
+      // AG-Termin: erste Zeile = Tag (groß) und Uhrzeit (Kapsel), Rest als Hinweis unten in der Karte
       if (e.termine) {
         const zeilen = e.termine.split("\n");
         const box = document.getElementById("termine");
-        const zeit = document.createElement("strong");
-        zeit.className = "termin-zeit";
-        zeit.textContent = zeilen.shift();
-        box.appendChild(zeit);
+        const erste = zeilen.shift().trim();
+        const m = erste.match(/^(.*?)[,·–-]\s*(\d{1,2}[:.]\d{2}.*)$/);
+        const tag = document.createElement("p"); tag.className = "termin-tag"; tag.textContent = m ? m[1].trim() : erste; box.appendChild(tag);
+        if (m) {
+          const uhr = document.createElement("span"); uhr.className = "termin-uhr";
+          uhr.innerHTML = '<svg aria-hidden="true"><use href="#ico-uhr"/></svg>'; uhr.append(m[2].trim()); box.appendChild(uhr);
+        }
         const rest = zeilen.join("\n").trim();
-        if (rest) { const p = document.createElement("p"); p.className = "pre muted"; p.style.margin = "0"; p.textContent = rest; box.appendChild(p); }
+        if (rest) { const p = document.createElement("p"); p.className = "pre termin-hinweis"; p.textContent = rest; box.appendChild(p); }
         document.getElementById("termine-karte").hidden = false;
       }
       ["aktuelles", "kontakt"].forEach(feld => {

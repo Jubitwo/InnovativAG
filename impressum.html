@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f5">
+  <title>Impressum · Innovativ AG</title>
+  <link rel="icon" href="images/Logo%202.jpg">
+  <link rel="stylesheet" href="assets/iag.css">
+  <style>
+    main { padding-block: 40px 56px; }
+    .rechtstext { max-width: 720px; }
+    .rechtstext h1 { font-size: clamp(2rem, 5vw, 3rem); }
+    .vermerk { margin: 22px 0; padding: 20px 22px; border: 1px solid #bfe0e6; border-left: 5px solid var(--teal); border-radius: var(--radius); background: var(--teal-soft); color: var(--ink); }
+    .vermerk p { margin: 0 0 10px; }
+    .vermerk p:last-child { margin: 0; }
+    footer.site-footer .links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img data-iag-logo src="images/Logo%202.jpg" alt=""><span data-iag-name>Innovativ AG</span></a>
+      <nav class="nav" aria-label="Hauptmenü">
+        <a href="index.html">Start</a>
+        <a href="projekte.html">Projekte</a>
+        <a class="nav-cta" href="bestellung.html">Bestellen</a>
+        <a href="verwaltung.html">Verwaltung</a>
+      </nav>
+      <img class="school-logo" src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article class="card rechtstext">
+      <h1>Impressum</h1>
+      <div class="vermerk">
+        <p><strong>Hinweis:</strong> Diese Seite ist ein eigenständiges Angebot der Innovativ AG am Walter Knoll Schulverbund. Sie wird unabhängig vom Internetauftritt der Schule betrieben und gestaltet.</p>
+        <p>Inhaltlich bezieht sie sich auf die Schule. Für die Angaben zum Anbieter gilt deshalb das Impressum des Walter Knoll Schulverbunds.</p>
+      </div>
+      <p id="schul-impressum" hidden><a class="button ghost" target="_blank" rel="noopener" href="#">Impressum des Walter Knoll Schulverbunds öffnen</a></p>
+      <p class="muted"><a href="index.html">Zurück zur Startseite</a></p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <img src="images/schullogo-transparent.png" alt="Walter Knoll Schulverbund · Realschule und Werkrealschule">
+      <span class="links">
+        <a href="index.html">Startseite</a>
+        <span class="rechtliches" hidden><a data-link="impressum" href="#">Impressum</a> · <a data-link="datenschutz" href="#">Datenschutz</a></span>
+      </span>
+    </div>
+  </footer>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/iag.js"></script>
+  <script>
+    (async () => {
+      const u = IAG.sichereUrl((window.IAG_RECHTLICHES || {}).impressum_schule);
+      if (u) { const p = document.getElementById("schul-impressum"); p.querySelector("a").href = u; p.hidden = false; }
+      try { await IAG.brandingAnwenden(); } catch (e) { /* Logo/Name bleiben bei den Standardwerten */ }
+    })();
+  </script>
+</body>
+</html>
