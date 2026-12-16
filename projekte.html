@@ -17,6 +17,15 @@
     .p-karte:hover { border-color: #a9dce3; box-shadow: 0 8px 24px rgb(0 80 100 / 8%); }
     .p-karte h3 { margin: 0; }
     .p-karte .meta { color: var(--muted); font-size: .82rem; }
+    .protokoll { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+    .protokoll-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .protokoll dl { display: grid; grid-template-columns: 190px 1fr; gap: 6px 14px; margin: 0; }
+    .protokoll dt { color: var(--muted); font-size: .84rem; font-weight: 800; }
+    .protokoll dd { margin: 0; white-space: pre-line; }
+    @media (max-width: 640px) { .protokoll dl { grid-template-columns: 1fr; } .protokoll dd { margin-bottom: 6px; } }
+    .umschalter { display: inline-flex; gap: 4px; margin-top: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .umschalter button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: #3c4445; font-weight: 800; cursor: pointer; }
+    .umschalter button[aria-selected="true"] { background: var(--teal); color: #fff; }
     .leer { padding: 30px; border: 2px dashed var(--line); border-radius: var(--radius); text-align: center; color: var(--muted); }
 
     .p-kopf { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -118,6 +127,27 @@
         <button class="button ghost small" type="button" id="abmelden">Abmelden</button>
       </div>
       <p class="muted" id="rolle-hinweis"></p>
+      <div class="umschalter" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" aria-selected="true" data-ansicht="projekte">Projekte</button>
+        <button type="button" role="tab" aria-selected="false" data-ansicht="jahresplan">Jahresplan</button>
+        <button type="button" role="tab" aria-selected="false" data-ansicht="protokolle">Protokolle</button>
+      </div>
+      <div id="bereich-jahresplan" hidden>
+        <div class="jp-steuerung" style="margin:14px 0">
+          <button class="icon-btn" type="button" id="jp-zurueck" aria-label="Voriges Schuljahr" style="color:var(--ink)">‹</button>
+          <strong id="jp-jahr"></strong>
+          <button class="icon-btn" type="button" id="jp-vor" aria-label="Nächstes Schuljahr" style="color:var(--ink)">›</button>
+          <span class="jp-legende"><span class="l-anstehend">anstehend – antippen zum Anlegen</span><span class="l-angelegt">schon angelegt – antippen zum Öffnen</span></span>
+        </div>
+        <div class="card" style="box-shadow:none;padding:12px 16px" id="jp-plan"></div>
+      </div>
+      <div id="bereich-protokolle" hidden>
+        <div class="note info" id="regeln-box" hidden style="margin:14px 0 0"><strong>Unsere Regeln</strong><div class="pre" id="regeln-text" style="margin-top:6px"></div></div>
+        <p class="muted small" style="margin:14px 0 10px">Notiert hier jede AG-Stunde: Ziele, Fortschritte, Probleme – und bei Veränderungen und Reparaturen immer, <strong>wer</strong> <strong>was</strong> verändert hat.</p>
+        <div class="row"><button class="button" type="button" id="pr-neu">＋ Neues Protokoll</button></div>
+        <div id="pr-liste" style="display:grid;gap:12px;margin-top:14px"></div>
+      </div>
+      <div id="bereich-projekte">
       <div class="toolbar">
         <div class="field suche"><label for="suche">Suchen</label><input id="suche" type="search" placeholder="Titel, Lehrkraft …"></div>
         <div class="field"><label for="f-bereich">Bereich</label><select id="f-bereich"><option value="">Alle</option></select></div>
@@ -125,12 +155,15 @@
         <button class="button neu" type="button" id="neu-btn">＋ Neues Projekt</button>
       </div>
       <div class="liste" id="liste"></div>
+      </div>
       <p class="status-msg error" id="liste-msg" role="alert"></p>
 
       <details class="card" style="margin-top:24px">
         <summary><strong>Hilfe: So funktioniert der Projektbereich</strong></summary>
         <div style="margin-top:10px" class="muted">
           <p><strong>Neues Projekt:</strong> Auf „Neues Projekt“ tippen, Titel und Bereich wählen und ein Projektpasswort festlegen. Nur wer dieses Passwort kennt, kann das Projekt öffnen und bearbeiten. Merkt es euch gut – eure Lehrkraft kann es aber zurücksetzen.</p>
+          <p><strong>Protokolle:</strong> Unter „Protokolle“ haltet ihr jede AG-Stunde fest – Ziele, Fortschritte, offene Aufgaben, Probleme und nächste Schritte. Bei Veränderungen und Reparaturen immer dazuschreiben, wer was gemacht hat. Ganz oben stehen unsere Regeln.</p>
+          <p><strong>Jahresplan:</strong> Unter „Jahresplan“ seht ihr, welche Projekte im Schuljahr anstehen. Gestrichelte Balken antippen, Team und Projektpasswort eintragen – schon ist das Projekt angelegt.</p>
           <p><strong>Projekt öffnen:</strong> Projekt antippen und das Projektpasswort eingeben.</p>
           <p><strong>Speichern:</strong> Änderungen werden automatisch nach wenigen Sekunden gespeichert. Oben rechts steht, ob alles gespeichert ist.</p>
           <p><strong>Gleichzeitig arbeiten:</strong> Wenn zwei Leute gleichzeitig am selben Projekt arbeiten, erscheint ein Hinweis. Dann „Neu laden“ tippen und die eigene Änderung noch einmal eintragen.</p>
@@ -173,6 +206,7 @@
   <dialog id="d-neu" aria-labelledby="d-neu-t">
     <form method="dialog" id="neu-form">
       <h2 id="d-neu-t">Neues Projekt</h2>
+      <p class="note info" id="n-plan-hinweis" hidden></p>
       <div class="field"><label for="n-titel">Projekttitel *</label><input id="n-titel" required maxlength="120" placeholder="z. B. Namensschilder für die 5. Klassen"></div>
       <div class="field"><label for="n-bereich">Bereich</label><select id="n-bereich"></select></div>
       <div class="field">
@@ -188,6 +222,24 @@
       <p class="help">Mindestens 4 Zeichen. Teilt das Passwort nur im eigenen Team.</p>
       <p class="status-msg error" id="neu-msg" role="alert"></p>
       <div class="row"><button class="button" value="ok" id="neu-ok">Anlegen</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-protokoll" aria-labelledby="d-protokoll-t" style="width:min(720px,calc(100% - 24px))">
+    <form method="dialog" id="protokoll-form">
+      <h2 id="d-protokoll-t">Wochenübersicht</h2>
+      <div class="grid-2">
+        <div class="field"><label for="pk-datum">Datum *</label><input id="pk-datum" type="date" required></div>
+        <div class="field"><label for="pk-von">Eingetragen von</label><input id="pk-von" maxlength="120" placeholder="Vorname(n)"></div>
+        <div class="field full"><label for="pk-ziele">Heutige Ziele</label><textarea id="pk-ziele" style="min-height:70px"></textarea></div>
+        <div class="field full"><label for="pk-fort">Erreichte Fortschritte</label><textarea id="pk-fort" style="min-height:70px"></textarea></div>
+        <div class="field full"><label for="pk-offen">Offene Aufgaben</label><textarea id="pk-offen" style="min-height:70px"></textarea></div>
+        <div class="field full"><label for="pk-probleme">Aktuelle Herausforderungen / langfristige Ziele</label><textarea id="pk-probleme" style="min-height:70px"></textarea></div>
+        <div class="field full"><label for="pk-loesungen">Lösungsideen</label><textarea id="pk-loesungen" style="min-height:70px"></textarea></div>
+        <div class="field full"><label for="pk-naechste">Nächste Schritte</label><textarea id="pk-naechste" style="min-height:70px"></textarea></div>
+      </div>
+      <p class="status-msg error" id="pk-msg" role="alert"></p>
+      <div class="row"><button class="button" value="ok">Speichern</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button><button class="button danger" type="button" id="pk-loeschen" hidden>Protokoll löschen</button></div>
     </form>
   </dialog>
 
@@ -287,8 +339,95 @@
       const k = ev.target.closest(".p-karte"); if (k) location.hash = "p=" + k.dataset.id;
     });
 
+
+    // ---------- Jahresplan ----------
+    let planung = [], jpJahr = IAG.schuljahrJetzt();
+    document.querySelector(".umschalter").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-ansicht]"); if (!b) return;
+      document.querySelectorAll(".umschalter [data-ansicht]").forEach(x => x.setAttribute("aria-selected", x === b));
+      const ans = b.dataset.ansicht;
+      $("#bereich-jahresplan").hidden = ans !== "jahresplan"; $("#bereich-projekte").hidden = ans !== "projekte"; $("#bereich-protokolle").hidden = ans !== "protokolle";
+      if (ans === "jahresplan") planungLaden();
+      if (ans === "protokolle") protokolleLaden();
+    });
+    async function planungLaden() {
+      try { planung = await api("iag_planung_liste", { p_token: sitzung.get().token }); jpZeichnen(); }
+      catch (e) { if (!abgelaufen(e)) $("#liste-msg").textContent = e.message; }
+    }
+    function jpZeichnen() {
+      $("#jp-jahr").textContent = IAG.schuljahrName(jpJahr);
+      $("#jp-plan").innerHTML = IAG.jahresplanHtml(planung, jpJahr);
+    }
+    $("#jp-zurueck").addEventListener("click", () => { jpJahr--; jpZeichnen(); });
+    $("#jp-vor").addEventListener("click", () => { jpJahr++; jpZeichnen(); });
+    $("#jp-plan").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-plan]"); if (!b) return;
+      const pl = planung.find(x => x.id === b.dataset.plan);
+      if (pl.projekt_id) {
+        if (pl.projekt_archiviert && sitzung.get().rolle !== "lehrkraft") { $("#liste-msg").textContent = "Dieses Projekt ist archiviert."; return; }
+        location.hash = "p=" + pl.projekt_id; return;
+      }
+      planFuer = pl.id;
+      $("#neu-form").reset(); $("#neu-msg").textContent = "";
+      $("#d-neu-t").textContent = "Geplantes Projekt anlegen";
+      $("#n-plan-hinweis").hidden = false;
+      $("#n-plan-hinweis").textContent = pl.beschreibung ? pl.beschreibung : "Aus der Jahresplanung.";
+      $("#n-titel").value = pl.titel; $("#n-titel").readOnly = true;
+      if (![...$("#n-bereich").options].some(o => o.value === pl.bereich)) $("#n-bereich").add(new Option(pl.bereich, pl.bereich));
+      $("#n-bereich").value = pl.bereich; $("#n-bereich").disabled = true;
+      $("#n-team").innerHTML = ""; neuTeamZeile(); neuTeamZeile();
+      $("#d-neu").showModal();
+    });
+
+
+    // ---------- Protokolle ----------
+    let protokolle = [], pkBearbeiten = null;
+    const PK = [["ziele", "Heutige Ziele"], ["fortschritte", "Erreichte Fortschritte"], ["offen", "Offene Aufgaben"],
+      ["probleme", "Herausforderungen / langfristige Ziele"], ["loesungen", "Lösungsideen"], ["naechste", "Nächste Schritte"]];
+    const PK_FELD = { ziele: "#pk-ziele", fortschritte: "#pk-fort", offen: "#pk-offen", probleme: "#pk-probleme", loesungen: "#pk-loesungen", naechste: "#pk-naechste" };
+    async function protokolleLaden() {
+      try {
+        const r = await api("iag_protokolle_liste", { p_token: sitzung.get().token });
+        protokolle = r.protokolle;
+        $("#regeln-box").hidden = !r.regeln; $("#regeln-text").textContent = r.regeln || "";
+        $("#pr-liste").innerHTML = protokolle.length ? protokolle.map(p => `
+          <article class="protokoll">
+            <div class="protokoll-kopf"><h3 style="margin:0">${esc(datum(p.datum))}</h3><span class="row" style="gap:8px">${p.verfasst_von ? `<span class="small muted">von ${esc(p.verfasst_von)}</span>` : ""}<button class="button ghost small" type="button" data-pk="${esc(p.id)}">Bearbeiten</button></span></div>
+            <dl>${PK.filter(([k]) => (p[k] || "").trim()).map(([k, n]) => `<dt>${n}</dt><dd>${esc(p[k])}</dd>`).join("") || '<dd class="muted">Noch leer.</dd>'}</dl>
+          </article>`).join("") : '<div class="leer">Noch keine Protokolle. Legt mit „Neues Protokoll“ das erste an.</div>';
+      } catch (e) { if (!abgelaufen(e)) $("#liste-msg").textContent = e.message; }
+    }
+    function protokollDialog(p) {
+      pkBearbeiten = p ? p.id : null;
+      $("#protokoll-form").reset(); $("#pk-msg").textContent = "";
+      $("#d-protokoll-t").textContent = p ? "Protokoll bearbeiten" : "Neue Wochenübersicht";
+      $("#pk-datum").value = p ? p.datum : new Date().toISOString().slice(0, 10);
+      $("#pk-von").value = p ? p.verfasst_von : "";
+      Object.entries(PK_FELD).forEach(([k, sel]) => { $(sel).value = p ? p[k] : ""; });
+      $("#pk-loeschen").hidden = !(p && sitzung.get().rolle === "lehrkraft");
+      $("#d-protokoll").showModal();
+    }
+    $("#pr-neu").addEventListener("click", () => protokollDialog(null));
+    $("#pr-liste").addEventListener("click", ev => { const b = ev.target.closest("[data-pk]"); if (b) protokollDialog(protokolle.find(x => x.id === b.dataset.pk)); });
+    $("#protokoll-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      const daten = { datum: $("#pk-datum").value, verfasst_von: $("#pk-von").value.trim() };
+      Object.entries(PK_FELD).forEach(([k, sel]) => { daten[k] = $(sel).value.trim(); });
+      try { await api("iag_protokoll_speichern", { p_token: sitzung.get().token, p_id: pkBearbeiten, p_daten: daten }); $("#d-protokoll").close(); protokolleLaden(); }
+      catch (e) { if (abgelaufen(e)) $("#d-protokoll").close(); else $("#pk-msg").textContent = e.message; }
+    });
+    $("#pk-loeschen").addEventListener("click", async () => {
+      if (!confirm("Dieses Protokoll endgültig löschen?")) return;
+      try { await api("iag_v_protokoll_loeschen", { p_token: sitzung.get().token, p_id: pkBearbeiten }); $("#d-protokoll").close(); protokolleLaden(); }
+      catch (e) { $("#pk-msg").textContent = e.message; }
+    });
+
     // ---------- Neues Projekt ----------
+    let planFuer = null;
     $("#neu-btn").addEventListener("click", () => {
+      planFuer = null; $("#d-neu-t").textContent = "Neues Projekt"; $("#n-plan-hinweis").hidden = true;
+      $("#n-titel").readOnly = false; $("#n-bereich").disabled = false;
       $("#neu-form").reset(); $("#neu-msg").textContent = "";
       $("#n-team").innerHTML = ""; neuTeamZeile(); neuTeamZeile();
       $("#d-neu").showModal();
@@ -308,6 +447,17 @@
       if ($("#n-pw").value !== $("#n-pw2").value) { $("#neu-msg").textContent = "Die Passwörter stimmen nicht überein."; return; }
       $("#neu-ok").disabled = true;
       try {
+        const teamListe = [...document.querySelectorAll("#n-team .team-neu")]
+          .map(z => ({ name: z.querySelector(".nt-name").value.trim(), klasse: z.querySelector(".nt-klasse").value.trim() }))
+          .filter(t => t.name);
+        if (planFuer) {
+          const r = await api("iag_planung_anlegen", { p_token: sitzung.get().token, p_planung: planFuer, p_passwort: $("#n-pw").value, p_team: teamListe });
+          zugaenge.set(r.id, r.zugang);
+          planFuer = null; $("#d-neu").close();
+          await listeLaden();
+          location.hash = "p=" + r.id;
+          return;
+        }
         const r = await api("iag_projekt_anlegen", { p_token: sitzung.get().token, p_titel: $("#n-titel").value,
           p_bereich: $("#n-bereich").value, p_betreuung: "", p_passwort: $("#n-pw").value });
         zugaenge.set(r.id, r.zugang);

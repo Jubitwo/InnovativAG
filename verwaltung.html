@@ -15,6 +15,19 @@
     .tabs button { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #3c4445; font-weight: 750; cursor: pointer; }
     .tabs button[aria-selected="true"] { border-color: var(--teal); background: var(--teal); color: #fff; }
     .panel:not(.aktiv) { display: none; }
+    .sf-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .sf-liste figure { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .sf-liste img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+    .sf-liste figcaption { display: grid; gap: 6px; padding: 8px; font-size: .8rem; }
+    .pr-zeile { display: grid; grid-template-columns: 1.4fr .7fr 1.6fr auto; gap: 8px; align-items: center; }
+    @media (max-width: 760px) { .pr-zeile { grid-template-columns: 1fr 1fr; } .pr-zeile > :nth-child(3) { grid-column: 1 / -1; } }
+    .geraet-karte { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
+    .geraet-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 16px; background: #fbfcfb; border-bottom: 1px solid var(--line); }
+    .geraet-kopf h3 { margin: 0; }
+    .geraet-kopf .meta { color: var(--muted); font-size: .84rem; }
+    .geraet-karte table { margin: 0; }
+    .geraet-karte td, .geraet-karte th { padding-inline: 16px; }
+    .badge.nach { background: #fbe3df; color: var(--red); }
     .kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .kennzahl { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfb; }
     .kennzahl span { display: block; color: var(--muted); font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
@@ -80,11 +93,14 @@
       </div>
       <div class="tabs" role="tablist" id="tabs">
         <button type="button" role="tab" data-tab="projekte" aria-selected="true">Projekte</button>
+        <button type="button" role="tab" data-tab="planung" aria-selected="false">Jahresplanung</button>
         <button type="button" role="tab" data-tab="mitglieder" aria-selected="false">Mitglieder</button>
         <button type="button" role="tab" data-tab="anwesenheit" aria-selected="false">Anwesenheit</button>
         <button type="button" role="tab" data-tab="finanzen" aria-selected="false">Einnahmen &amp; Ausgaben</button>
+        <button type="button" role="tab" data-tab="teile" aria-selected="false">Bestellteile</button>
         <button type="button" role="tab" data-tab="startseite" aria-selected="false">Startseite &amp; Logo</button>
-        <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort</button>
+        <button type="button" role="tab" data-tab="zugaenge" aria-selected="false">AG-Passwort &amp; Regeln</button>
+        <button type="button" role="tab" data-tab="konten" aria-selected="false">Konten</button>
         <button type="button" role="tab" data-tab="lehrkraefte" aria-selected="false">Lehrkräfte</button>
         <button type="button" role="tab" data-tab="hilfe" aria-selected="false">Hilfe</button>
       </div>
@@ -113,6 +129,19 @@
             <div class="row"><button class="button ghost small" type="button" id="logo-standard">Standardlogo verwenden</button></div>
           </div>
         </div>
+        <h2 style="margin-top:12px">Fotos für die Startseite</h2>
+        <p class="help">Bis zu 6 Fotos von Werkstücken oder der AG-Arbeit. Sie erscheinen groß auf der Startseite. Nur Fotos verwenden, für die ihr die Rechte habt; Personen nur mit Einwilligung.</p>
+        <div class="formzeile">
+          <div class="field breit"><label for="sf-text">Bildunterschrift (optional)</label><input id="sf-text" maxlength="120" placeholder="z. B. Gravierte Schlüsselanhänger"></div>
+          <div class="field breit"><label for="sf-datei">Foto hochladen</label><input id="sf-datei" type="file" accept="image/*"></div>
+        </div>
+        <div class="sf-liste" id="sf-liste"></div>
+
+        <h2 style="margin-top:12px">Beispiele mit Preisen</h2>
+        <p class="help">Erscheinen auf der Startseite unter „Unser Angebot“. Leer lassen, solange die Preise noch nicht freigegeben sind.</p>
+        <div class="zeilen" id="pr-liste" style="display:grid;gap:8px"></div>
+        <div class="row"><button class="button ghost small" type="button" id="pr-add">＋ Beispiel hinzufügen</button><button class="button secondary small" type="button" id="pr-speichern">Preise speichern</button></div>
+
         <h2 style="margin-top:12px">Texte der Startseite</h2>
         <p class="help">Leere Felder: Die Startseite zeigt einen Standardtext bzw. blendet den Bereich aus. Keine Schülernamen eintragen – diese Seite ist öffentlich.</p>
         <div class="grid-2">
@@ -139,6 +168,33 @@
         <div class="row"><button class="button" type="submit">AG-Passwort ändern</button></div>
       </form>
 
+      <form class="card" id="regeln-form" style="display:none;gap:12px;margin-top:14px">
+        <h2>Unsere Regeln</h2>
+        <p class="help">Erscheinen im Projektbereich über den Protokollen – für alle AG-Mitglieder sichtbar.</p>
+        <textarea id="r-text" maxlength="5000" style="min-height:180px" placeholder="1. …"></textarea>
+        <div class="row"><button class="button secondary" type="submit">Regeln speichern</button></div>
+      </form>
+
+      <!-- Konten -->
+      <div class="panel card" id="panel-konten">
+        <h2>Konten der AG</h2>
+        <div class="note"><strong>Hier bitte keine Passwörter eintragen.</strong> Die Liste zeigt nur, welche Konten es gibt und mit welcher E-Mail/welchem Benutzernamen man sich anmeldet. Passwörter gehören in einen Passwort-Manager (z. B. den der Schule) oder in einen verschlossenen Umschlag bei der AG-Leitung.</div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Dienst</th><th>Anmeldung mit</th><th>Hinweis</th><th>Aktionen</th></tr></thead>
+          <tbody id="k-tabelle"></tbody>
+        </table></div>
+        <form id="k-form" style="display:grid;gap:12px">
+          <h3 id="k-form-titel">Konto eintragen</h3>
+          <div class="formzeile">
+            <div class="field"><label for="k-dienst">Dienst *</label><input id="k-dienst" required maxlength="80" placeholder="z. B. Bambu Lab"></div>
+            <div class="field"><label for="k-login">E-Mail / Benutzername</label><input id="k-login" maxlength="120" autocomplete="off"></div>
+            <div class="field breit"><label for="k-link">Link zur Anmeldung</label><input id="k-link" maxlength="300" inputmode="url" placeholder="https://…"></div>
+            <div class="field breit" style="grid-column:1 / -1"><label for="k-hinweis">Hinweis (kein Passwort!)</label><input id="k-hinweis" maxlength="500" placeholder="z. B. Passwort liegt im Umschlag bei Herrn Bickel"></div>
+          </div>
+          <div class="row"><button class="button secondary" type="submit" id="k-ok">Eintragen</button><button class="button ghost" type="button" id="k-abbrechen" hidden>Abbrechen</button></div>
+        </form>
+      </div>
+
       <!-- Lehrkräfte -->
       <div class="panel card" id="panel-lehrkraefte">
         <h2>Lehrkräfte mit Verwaltungszugang</h2>
@@ -152,6 +208,48 @@
           </div>
           <div class="row"><button class="button secondary" type="submit">Hinzufügen</button></div>
         </form>
+      </div>
+
+      <!-- Jahresplanung -->
+      <div class="panel card" id="panel-planung">
+        <h2>Jahresplanung</h2>
+        <p class="muted small">Hier plant ihr, wann welches Projekt ansteht. AG-Mitglieder sehen den Plan im Projektbereich und können ein anstehendes Vorhaben per Klick als Projekt anlegen.</p>
+        <div class="jp-steuerung">
+          <button class="icon-btn" type="button" id="jp-zurueck" aria-label="Voriges Schuljahr" style="color:var(--ink)">‹</button>
+          <strong id="jp-jahr"></strong>
+          <button class="icon-btn" type="button" id="jp-vor" aria-label="Nächstes Schuljahr" style="color:var(--ink)">›</button>
+          <span class="jp-legende"><span class="l-anstehend">anstehend</span><span class="l-angelegt">als Projekt angelegt</span></span>
+        </div>
+        <div id="jp-plan"></div>
+        <form id="jp-form" style="display:grid;gap:12px">
+          <h3 id="jp-form-titel">Vorhaben eintragen</h3>
+          <div class="formzeile">
+            <div class="field breit"><label for="jp-titel">Titel *</label><input id="jp-titel" required maxlength="120" placeholder="z. B. Namensschilder für die 5. Klassen"></div>
+            <div class="field"><label for="jp-bereich">Bereich</label><select id="jp-bereich"></select></div>
+            <div class="field"><span class="label">Schuljahr</span><strong id="jp-form-jahr" style="padding:10px 0"></strong></div>
+            <div class="field"><label for="jp-start">Von *</label><select id="jp-start"></select></div>
+            <div class="field"><label for="jp-ende">Bis *</label><select id="jp-ende"></select></div>
+            <div class="field breit"><label for="jp-beschreibung">Kurzbeschreibung</label><input id="jp-beschreibung" maxlength="400" placeholder="Worum geht es? Für wen?"></div>
+          </div>
+          <div class="row"><button class="button secondary" type="submit" id="jp-ok">Eintragen</button><button class="button ghost" type="button" id="jp-abbrechen" hidden>Abbrechen</button><button class="button danger" type="button" id="jp-loeschen" hidden>Vorhaben löschen</button></div>
+          <p class="help" id="jp-hinweis"></p>
+        </form>
+      </div>
+
+      <!-- Bestellteile-Wiki -->
+      <div class="panel card" id="panel-teile">
+        <h2>Bestellteile-Wiki</h2>
+        <p class="muted small">Welche Teile brauchen unsere Geräte, und wo bestellen wir sie? Geräte anlegen, Teile zuordnen – Teile ohne Gerät stehen unter „Allgemein“ (z. B. Filament, Holzplatten).</p>
+        <div class="row" style="align-items:end">
+          <div class="field" style="flex:1 1 220px"><label for="w-suche">Suchen</label><input id="w-suche" type="search" placeholder="Gerät, Teil, Artikelnummer, Händler …"></div>
+          <label class="row" style="gap:6px;font-weight:600;min-height:44px"><input type="checkbox" id="w-nach"> nur „nachbestellen“</label>
+        </div>
+        <div class="row">
+          <button class="button secondary small" type="button" id="w-geraet-neu">＋ Gerät</button>
+          <button class="button secondary small" type="button" id="w-teil-neu">＋ Teil</button>
+          <button class="button ghost small" type="button" id="w-export">Liste als Excel-Datei (CSV)</button>
+        </div>
+        <div id="w-liste" style="display:grid;gap:16px"></div>
       </div>
 
       <!-- Mitglieder -->
@@ -240,6 +338,10 @@
           <p><strong>Wo liegen die Daten?</strong> In der Supabase-Datenbank, die bei der Einrichtung angelegt wurde (Region Frankfurt). Passwörter werden nur verschlüsselt (als Hash) gespeichert.</p>
           <p><strong>Wie lange bleibt man angemeldet?</strong> Lehrkräfte 8 Stunden, Schüler 12 Stunden – oder bis der Browser-Tab geschlossen wird.</p>
           <p><strong>Zu viele falsche Passwörter?</strong> Nach mehreren Fehlversuchen wird die Anmeldung für 15 Minuten gesperrt (AG-Passwort: 30 Versuche, Projekt bzw. Lehrkraft: 10 Versuche).</p>
+          <p><strong>Jahresplanung:</strong> Vorhaben mit Titel, Bereich und Zeitraum (Monate September bis Juli) eintragen. Gestrichelte Balken sind anstehend, petrolfarbene schon als Projekt angelegt. Klick auf einen Balken: bearbeiten oder – wenn schon angelegt – das Projekt öffnen. AG-Mitglieder legen anstehende Vorhaben im Projektbereich unter „Jahresplan“ selbst als Projekt an.</p>
+          <p><strong>Protokolle &amp; Regeln:</strong> Die Wochenübersichten schreiben AG-Mitglieder und Lehrkräfte im Projektbereich unter „Protokolle“; löschen können nur Lehrkräfte. Die Regeln pflegt ihr hier unter „AG-Passwort &amp; Regeln“.</p>
+          <p><strong>Konten:</strong> Übersicht, welche Online-Konten die AG hat und mit welcher Anmeldung – absichtlich ohne Passwörter.</p>
+          <p><strong>Bestellteile:</strong> Für jedes Gerät (z. B. „3D-Drucker Harald“) Hersteller, Typ und Seriennummer hinterlegen und die passenden Ersatz- und Verbrauchsteile mit Artikelnummer, Händler, Link und Preis zuordnen. Wer Bestand und Mindestbestand einträgt, sieht automatisch „nachbestellen“. „Heute bestellt“ trägt das Datum ein.</p>
           <p><strong>Mitglieder:</strong> Vor- und Nachname, Klasse, Rolle und Eintritt. Wer die AG verlässt, wird mit „Bearbeiten“ → „noch aktiv“ abgehakt; die Anwesenheit bleibt dann für die Statistik erhalten.</p>
           <p><strong>Anwesenheit:</strong> Termin wählen (vorausgefüllt mit dem aktuellen bzw. letzten Mittwoch) und pro Person anwesend, entschuldigt oder fehlt antippen – es wird sofort gespeichert. Die Übersicht zeigt die Quote je Person; „Excel-Datei“ lädt alle Termine als Tabelle herunter.</p>
           <p><strong>Einnahmen &amp; Ausgaben:</strong> Jede Buchung mit Datum, Betrag, Beschreibung, optional Kategorie, Projekt und Belegfoto. Der Kassenstand wird automatisch berechnet. „Excel-Datei“ erzeugt eine Liste für Abrechnung oder Schulleitung.</p>
@@ -248,6 +350,41 @@
       </div>
     </section>
   </main>
+
+  <dialog id="d-geraet" aria-labelledby="d-geraet-t" style="width:min(640px,calc(100% - 24px))">
+    <form method="dialog" id="geraet-form">
+      <h2 id="d-geraet-t">Gerät</h2>
+      <div class="grid-2">
+        <div class="field full"><label for="g-name">Name *</label><input id="g-name" required maxlength="80" placeholder="z. B. 3D-Drucker Harald"></div>
+        <div class="field"><label for="g-hersteller">Hersteller</label><input id="g-hersteller" maxlength="80" placeholder="z. B. Prusa"></div>
+        <div class="field"><label for="g-typ">Typ / Modell</label><input id="g-typ" maxlength="80" placeholder="z. B. MK4"></div>
+        <div class="field"><label for="g-sn">Seriennummer</label><input id="g-sn" maxlength="80"></div>
+        <div class="field"><label for="g-standort">Standort</label><input id="g-standort" maxlength="80" placeholder="z. B. Werkraum"></div>
+        <div class="field full"><label for="g-notiz">Notiz</label><textarea id="g-notiz" maxlength="1000" style="min-height:70px" placeholder="z. B. Garantie bis …, Wartungshinweise"></textarea></div>
+      </div>
+      <div class="row"><button class="button" value="ok">Speichern</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button><button class="button danger" type="button" id="g-loeschen" hidden>Gerät löschen</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-teil" aria-labelledby="d-teil-t" style="width:min(720px,calc(100% - 24px))">
+    <form method="dialog" id="teil-form">
+      <h2 id="d-teil-t">Bestellteil</h2>
+      <div class="grid-2">
+        <div class="field full"><label for="t-bez">Bezeichnung *</label><input id="t-bez" required maxlength="120" placeholder="z. B. Düse 0,4 mm"></div>
+        <div class="field"><label for="t-geraet">Gehört zu</label><select id="t-geraet"></select></div>
+        <div class="field"><label for="t-art">Artikelnummer</label><input id="t-art" maxlength="80"></div>
+        <div class="field"><label for="t-haendler">Händler / Shop</label><input id="t-haendler" maxlength="80" placeholder="z. B. Prusa Shop"></div>
+        <div class="field"><label for="t-link">Link zum Artikel</label><input id="t-link" maxlength="500" inputmode="url" placeholder="https://…"></div>
+        <div class="field"><label for="t-preis">Preis in €</label><input id="t-preis" inputmode="decimal" placeholder="z. B. 12,50"></div>
+        <div class="field"><label for="t-packung">Packung / Menge</label><input id="t-packung" maxlength="80" placeholder="z. B. 1 kg Rolle, 5 Stück"></div>
+        <div class="field"><label for="t-bestand">Bestand (Stück)</label><input id="t-bestand" inputmode="numeric" placeholder="optional"></div>
+        <div class="field"><label for="t-min">Mindestbestand</label><input id="t-min" inputmode="numeric" placeholder="optional – darunter: nachbestellen"></div>
+        <div class="field"><label for="t-datum">Zuletzt bestellt</label><input id="t-datum" type="date"></div>
+        <div class="field full"><label for="t-notiz">Notiz</label><textarea id="t-notiz" maxlength="1000" style="min-height:70px" placeholder="z. B. passt auch für …, Lieferzeit ca. 1 Woche"></textarea></div>
+      </div>
+      <div class="row"><button class="button" value="ok">Speichern</button><button class="button ghost" value="abbrechen" formnovalidate>Abbrechen</button><button class="button danger" type="button" id="t-loeschen" hidden>Teil löschen</button></div>
+    </form>
+  </dialog>
 
   <dialog id="d-beleg" aria-label="Beleg"><div class="dialog-body"><img id="beleg-img" alt="Beleg" style="width:100%;max-height:75vh;object-fit:contain;background:#f0f0f0;border-radius:10px"><button class="button ghost small" type="button" onclick="this.closest('dialog').close()">Schließen</button></div></dialog>
 
@@ -299,6 +436,12 @@
       document.querySelectorAll(".panel").forEach(p => p.classList.toggle("aktiv", p.id === "panel-" + b.dataset.tab));
       $("#msg").textContent = "";
       if (b.dataset.tab === "lehrkraefte") lehrkraefteLaden();
+      if (b.dataset.tab === "planung") planungLaden();
+      if (b.dataset.tab === "teile") wikiLaden();
+      if (b.dataset.tab === "konten") kontenLaden();
+      $("#regeln-form").style.display = b.dataset.tab === "zugaenge" ? "grid" : "none";
+      if (b.dataset.tab === "zugaenge") $("#r-text").value = einstellungen.regeln || "";
+      if (b.dataset.tab === "startseite") { fotosLaden(); preiseFuellen(); }
       if (b.dataset.tab === "mitglieder") mitgliederLaden();
       if (b.dataset.tab === "anwesenheit") anwesenheitLaden();
       if (b.dataset.tab === "finanzen") finanzenLaden();
@@ -435,6 +578,115 @@
         ev.target.reset(); meldung("Lehrkraft hinzugefügt. Bitte Benutzername und Startpasswort persönlich weitergeben.", true); lehrkraefteLaden();
       } catch (e) { fehler(e); }
     });
+
+    // ---------- Startseiten-Fotos ----------
+    async function fotosLaden() {
+      try {
+        const f = await api("iag_startseite_fotos", {});
+        $("#sf-liste").innerHTML = f.length ? f.map(x => `<figure><img src="${esc(x.daten)}" alt="${esc(x.beschriftung || "Foto")}"><figcaption>${x.beschriftung ? esc(x.beschriftung) : '<span class="muted">ohne Unterschrift</span>'}<button class="button danger small" type="button" data-foto="${esc(x.id)}">Löschen</button></figcaption></figure>`).join("")
+          : '<p class="muted small">Noch keine Fotos.</p>';
+        $("#sf-datei").disabled = f.length >= 6;
+      } catch (e) { fehler(e); }
+    }
+    $("#sf-datei").addEventListener("change", async ev => {
+      const datei = ev.target.files[0]; ev.target.value = ""; if (!datei) return;
+      try {
+        meldung("Foto wird verkleinert und hochgeladen …", true);
+        let data = await IAG.bildVerkleinern(datei, 1400, "image/jpeg", 0.78);
+        if (data.length > 580000) data = await IAG.bildVerkleinern(datei, 1100, "image/jpeg", 0.72);
+        await api("iag_v_foto_hinzufuegen", { p_token: token(), p_daten: data, p_beschriftung: $("#sf-text").value.trim() });
+        $("#sf-text").value = ""; meldung("Foto hinzugefügt.", true); fotosLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#sf-liste").addEventListener("click", async ev => {
+      const b = ev.target.closest("[data-foto]"); if (!b || !confirm("Dieses Foto von der Startseite entfernen?")) return;
+      try { await api("iag_v_foto_loeschen", { p_token: token(), p_id: b.dataset.foto }); meldung("Foto entfernt.", true); fotosLaden(); }
+      catch (e) { fehler(e); }
+    });
+
+    // ---------- Preisbeispiele ----------
+    function preisZeile(pr) {
+      const d = document.createElement("div"); d.className = "pr-zeile";
+      d.innerHTML = '<input class="pr-produkt" maxlength="80" placeholder="Produkt, z. B. Schlüsselanhänger graviert" aria-label="Produkt"><input class="pr-preis" maxlength="30" placeholder="z. B. ab 3 €" aria-label="Preis"><input class="pr-hinweis" maxlength="120" placeholder="Hinweis (optional), z. B. Holz, mit Namen" aria-label="Hinweis"><button class="icon-btn" type="button" aria-label="Entfernen" title="Entfernen">✕</button>';
+      d.querySelector(".pr-produkt").value = (pr && pr.produkt) || ""; d.querySelector(".pr-preis").value = (pr && pr.preis) || ""; d.querySelector(".pr-hinweis").value = (pr && pr.hinweis) || "";
+      d.querySelector("button").addEventListener("click", () => d.remove());
+      $("#pr-liste").appendChild(d); return d;
+    }
+    function preiseFuellen() {
+      $("#pr-liste").innerHTML = "";
+      let liste = []; try { liste = JSON.parse(einstellungen.preise || "[]"); } catch (e) { liste = []; }
+      (liste.length ? liste : [null]).forEach(preisZeile);
+    }
+    $("#pr-add").addEventListener("click", () => preisZeile(null).querySelector("input").focus());
+    $("#pr-speichern").addEventListener("click", async () => {
+      const liste = [...document.querySelectorAll("#pr-liste .pr-zeile")].map(z => ({
+        produkt: z.querySelector(".pr-produkt").value.trim(), preis: z.querySelector(".pr-preis").value.trim(), hinweis: z.querySelector(".pr-hinweis").value.trim()
+      })).filter(x => x.produkt);
+      const text = liste.length ? JSON.stringify(liste) : "";
+      if (text.length > 4900) { meldung("Zu viele Einträge – bitte kürzen.", false); return; }
+      try { await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: { preise: text } }); einstellungen.preise = text; meldung(liste.length ? "Preise gespeichert." : "Preise entfernt – der Bereich ist auf der Startseite ausgeblendet.", true); }
+      catch (e) { fehler(e); }
+    });
+
+    // ---------- Jahresplanung ----------
+    let planung = [], jpJahr = IAG.schuljahrJetzt(), jpBearbeiten = null;
+    IAG.BEREICHE.forEach(b => $("#jp-bereich").add(new Option(b, b)));
+    function jpMonateFuellen() {
+      ["#jp-start", "#jp-ende"].forEach(sel => {
+        const el = $(sel), alt = el.value; el.innerHTML = "";
+        IAG.MONATE.forEach((m, i) => el.add(new Option(m + " " + IAG.monatWert(jpJahr, i).slice(0, 4), IAG.monatWert(jpJahr, i))));
+        if ([...el.options].some(o => o.value === alt)) el.value = alt;
+      });
+      $("#jp-jahr").textContent = IAG.schuljahrName(jpJahr);
+      $("#jp-form-jahr").textContent = IAG.schuljahrName(jpJahr);
+    }
+    async function planungLaden() {
+      try { planung = await api("iag_planung_liste", { p_token: token() }); jpZeichnen(); } catch (e) { fehler(e); }
+    }
+    function jpZeichnen() {
+      jpMonateFuellen();
+      $("#jp-plan").innerHTML = IAG.jahresplanHtml(planung, jpJahr);
+    }
+    function jpFormLeeren() {
+      jpBearbeiten = null; $("#jp-form").reset(); jpMonateFuellen();
+      $("#jp-form-titel").textContent = "Vorhaben eintragen"; $("#jp-ok").textContent = "Eintragen";
+      $("#jp-abbrechen").hidden = true; $("#jp-loeschen").hidden = true; $("#jp-hinweis").textContent = "";
+    }
+    $("#jp-zurueck").addEventListener("click", () => { jpJahr--; jpFormLeeren(); jpZeichnen(); });
+    $("#jp-vor").addEventListener("click", () => { jpJahr++; jpFormLeeren(); jpZeichnen(); });
+    $("#jp-abbrechen").addEventListener("click", jpFormLeeren);
+    $("#jp-start").addEventListener("change", () => { if ($("#jp-ende").value < $("#jp-start").value) $("#jp-ende").value = $("#jp-start").value; });
+    $("#jp-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try {
+        await api("iag_v_planung_speichern", { p_token: token(), p_id: jpBearbeiten, p_daten: {
+          titel: $("#jp-titel").value, bereich: $("#jp-bereich").value, beschreibung: $("#jp-beschreibung").value,
+          start_monat: $("#jp-start").value, end_monat: $("#jp-ende").value } });
+        meldung(jpBearbeiten ? "Vorhaben geändert." : "Vorhaben eingetragen.", true);
+        jpFormLeeren(); await planungLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#jp-plan").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-plan]"); if (!b) return;
+      const pl = planung.find(x => x.id === b.dataset.plan);
+      jpBearbeiten = pl.id;
+      $("#jp-titel").value = pl.titel; $("#jp-bereich").value = pl.bereich; $("#jp-beschreibung").value = pl.beschreibung;
+      const a = Math.max(0, IAG.spalte(pl.start_monat, jpJahr)), e = Math.min(10, IAG.spalte(pl.end_monat, jpJahr));
+      $("#jp-start").value = IAG.monatWert(jpJahr, a); $("#jp-ende").value = IAG.monatWert(jpJahr, e);
+      $("#jp-form-titel").textContent = "Vorhaben bearbeiten: " + pl.titel; $("#jp-ok").textContent = "Änderung speichern";
+      $("#jp-abbrechen").hidden = false; $("#jp-loeschen").hidden = false;
+      $("#jp-hinweis").innerHTML = pl.projekt_id
+        ? `Schon als Projekt angelegt: <a href="projekte.html#p=${esc(pl.projekt_id)}">„${esc(pl.projekt_titel)}“ öffnen</a>. Änderungen hier ändern das Projekt nicht.`
+        : "Noch nicht als Projekt angelegt.";
+      $("#jp-form").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("#jp-loeschen").addEventListener("click", async () => {
+      const pl = planung.find(x => x.id === jpBearbeiten);
+      if (!confirm(`Vorhaben „${pl.titel}“ aus der Jahresplanung entfernen?` + (pl.projekt_id ? "\nDas bereits angelegte Projekt bleibt bestehen." : ""))) return;
+      try { await api("iag_v_planung_loeschen", { p_token: token(), p_id: pl.id }); meldung("Vorhaben entfernt.", true); jpFormLeeren(); planungLaden(); }
+      catch (e) { fehler(e); }
+    });
+    jpMonateFuellen();
 
     // ---------- Hilfen für Listen ----------
     const euro = n => Number(n || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
@@ -660,6 +912,163 @@
           f.art === "einnahme" ? zahlDE(f.betrag) : "", f.art === "ausgabe" ? zahlDE(f.betrag) : "", zahlDE(stand), f.hat_beleg ? "ja" : "nein", f.erfasst_von]);
       });
       csvHerunterladen("Einnahmen_Ausgaben_Innovativ_AG_" + heute() + ".csv", zeilen);
+    });
+
+    // ---------- Bestellteile-Wiki ----------
+    let wiki = { geraete: [], teile: [] }, gBearbeiten = null, tBearbeiten = null;
+    const nachbestellen = t => t.mindestbestand != null && t.bestand != null && Number(t.bestand) <= Number(t.mindestbestand);
+    async function wikiLaden() {
+      try { wiki = await api("iag_v_wiki", { p_token: token() }); wikiZeichnen(); } catch (e) { fehler(e); }
+    }
+    function teilZeile(t) {
+      const u = IAG.sichereUrl(t.link);
+      const info = [t.artikelnummer ? "Art.-Nr. " + t.artikelnummer : "", t.packung].filter(Boolean).map(esc).join(" · ");
+      return `<tr>
+        <td><strong>${esc(t.bezeichnung)}</strong>${nachbestellen(t) ? ' <span class="badge nach">nachbestellen</span>' : ""}${info ? `<br><span class="small muted">${info}</span>` : ""}${t.notiz ? `<br><span class="small muted pre">${esc(t.notiz)}</span>` : ""}</td>
+        <td data-l="Bezug">${esc(t.haendler)}${u ? `${t.haendler ? "<br>" : ""}<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Zum Artikel</a>` : ""}</td>
+        <td class="betrag" data-l="Preis">${t.preis != null ? euro(t.preis) : ""}</td>
+        <td data-l="Bestand">${t.bestand != null ? esc(t.bestand) + (t.mindestbestand != null ? " / min. " + esc(t.mindestbestand) : "") : ""}</td>
+        <td data-l="Zuletzt bestellt">${esc(datum(t.zuletzt_bestellt))}</td>
+        <td><div class="row"><button class="button ghost small" data-t="heute" data-id="${esc(t.id)}">Heute bestellt</button><button class="button ghost small" data-t="bearbeiten" data-id="${esc(t.id)}">Bearbeiten</button></div></td>
+      </tr>`;
+    }
+    function wikiZeichnen() {
+      const q = $("#w-suche").value.trim().toLowerCase(), nur = $("#w-nach").checked;
+      const passt = (t, g) => (!nur || nachbestellen(t)) && (!q || [t.bezeichnung, t.artikelnummer, t.haendler, t.packung, t.notiz, g ? g.name + " " + g.hersteller + " " + g.typ + " " + g.seriennummer : "allgemein"].join(" ").toLowerCase().includes(q));
+      const kopfzeile = '<thead><tr><th>Teil</th><th>Bezug</th><th class="betrag">Preis</th><th>Bestand</th><th>Zuletzt bestellt</th><th>Aktionen</th></tr></thead>';
+      const gruppen = wiki.geraete.map(g => ({ g, teile: wiki.teile.filter(t => t.geraet_id === g.id && passt(t, g)),
+        geraetPasst: !nur && (!q || [g.name, g.hersteller, g.typ, g.seriennummer, g.standort, g.notiz].join(" ").toLowerCase().includes(q)) }));
+      const allgemein = wiki.teile.filter(t => !t.geraet_id && passt(t, null));
+      let html = gruppen.filter(x => x.teile.length || x.geraetPasst || (!q && !nur)).map(({ g, teile }) => `
+        <div class="geraet-karte">
+          <div class="geraet-kopf">
+            <div><h3>${esc(g.name)}</h3><span class="meta">${[g.hersteller, g.typ, g.seriennummer ? "SN " + g.seriennummer : "", g.standort].filter(Boolean).map(esc).join(" · ") || "Keine Gerätedaten"}</span>${g.notiz ? `<div class="small muted pre" style="margin-top:4px">${esc(g.notiz)}</div>` : ""}</div>
+            <div class="row"><button class="button ghost small" data-g="teil" data-id="${esc(g.id)}">＋ Teil</button><button class="button ghost small" data-g="bearbeiten" data-id="${esc(g.id)}">Gerät bearbeiten</button></div>
+          </div>
+          ${teile.length ? `<div style="overflow-x:auto"><table>${kopfzeile}<tbody>${teile.map(teilZeile).join("")}</tbody></table></div>` : '<p class="muted small" style="padding:12px 16px;margin:0">Noch keine Teile zugeordnet.</p>'}
+        </div>`).join("");
+      if (allgemein.length) html += `<div class="geraet-karte"><div class="geraet-kopf"><div><h3>Allgemein</h3><span class="meta">Teile ohne festes Gerät</span></div></div><div style="overflow-x:auto"><table>${kopfzeile}<tbody>${allgemein.map(teilZeile).join("")}</tbody></table></div></div>`;
+      const anzahlNach = wiki.teile.filter(nachbestellen).length;
+      $("#w-liste").innerHTML = (anzahlNach && !nur ? `<p class="note" style="margin:0">${anzahlNach} Teil${anzahlNach > 1 ? "e" : ""} sollte${anzahlNach > 1 ? "n" : ""} nachbestellt werden.</p>` : "") +
+        (html || `<p class="muted">${wiki.geraete.length || wiki.teile.length ? "Nichts gefunden." : "Noch leer. Lege zuerst ein Gerät an, z. B. „3D-Drucker Harald“."}</p>`);
+    }
+    $("#w-suche").addEventListener("input", wikiZeichnen);
+    $("#w-nach").addEventListener("change", wikiZeichnen);
+
+    function geraetDialog(g) {
+      gBearbeiten = g ? g.id : null;
+      $("#geraet-form").reset();
+      $("#d-geraet-t").textContent = g ? "Gerät bearbeiten" : "Neues Gerät";
+      if (g) { $("#g-name").value = g.name; $("#g-hersteller").value = g.hersteller; $("#g-typ").value = g.typ; $("#g-sn").value = g.seriennummer; $("#g-standort").value = g.standort; $("#g-notiz").value = g.notiz; }
+      $("#g-loeschen").hidden = !g; $("#d-geraet").showModal();
+    }
+    function teilDialog(t, geraetId) {
+      tBearbeiten = t ? t.id : null;
+      $("#teil-form").reset();
+      $("#t-geraet").innerHTML = '<option value="">Allgemein (kein Gerät)</option>' + wiki.geraete.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+      $("#d-teil-t").textContent = t ? "Bestellteil bearbeiten" : "Neues Bestellteil";
+      if (t) {
+        $("#t-bez").value = t.bezeichnung; $("#t-geraet").value = t.geraet_id || ""; $("#t-art").value = t.artikelnummer; $("#t-haendler").value = t.haendler;
+        $("#t-link").value = t.link; $("#t-preis").value = t.preis != null ? zahlDE(t.preis) : ""; $("#t-packung").value = t.packung;
+        $("#t-bestand").value = t.bestand ?? ""; $("#t-min").value = t.mindestbestand ?? ""; $("#t-datum").value = t.zuletzt_bestellt || ""; $("#t-notiz").value = t.notiz;
+      } else if (geraetId) $("#t-geraet").value = geraetId;
+      $("#t-loeschen").hidden = !t; $("#d-teil").showModal();
+    }
+    $("#w-geraet-neu").addEventListener("click", () => geraetDialog(null));
+    $("#w-teil-neu").addEventListener("click", () => teilDialog(null, null));
+    $("#w-liste").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-g], button[data-t]"); if (!b) return;
+      if (b.dataset.g === "bearbeiten") geraetDialog(wiki.geraete.find(x => x.id === b.dataset.id));
+      else if (b.dataset.g === "teil") teilDialog(null, b.dataset.id);
+      else {
+        const t = wiki.teile.find(x => x.id === b.dataset.id);
+        if (b.dataset.t === "bearbeiten") teilDialog(t);
+        else if (b.dataset.t === "heute") {
+          try {
+            await api("iag_v_teil_speichern", { p_token: token(), p_id: t.id, p_daten: Object.assign({}, t, { zuletzt_bestellt: heute(), preis: t.preis ?? "", bestand: t.bestand ?? "", mindestbestand: t.mindestbestand ?? "" }) });
+            meldung(`„${t.bezeichnung}“: heute als bestellt eingetragen.`, true); wikiLaden();
+          } catch (e) { fehler(e); }
+        }
+      }
+    });
+    $("#geraet-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      try {
+        await api("iag_v_geraet_speichern", { p_token: token(), p_id: gBearbeiten, p_daten: { name: $("#g-name").value, hersteller: $("#g-hersteller").value, typ: $("#g-typ").value, seriennummer: $("#g-sn").value, standort: $("#g-standort").value, notiz: $("#g-notiz").value } });
+        $("#d-geraet").close(); meldung("Gerät gespeichert.", true); wikiLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#g-loeschen").addEventListener("click", async () => {
+      const g = wiki.geraete.find(x => x.id === gBearbeiten);
+      if (!confirm(`Gerät „${g.name}“ löschen?\nSeine Teile bleiben erhalten und stehen dann unter „Allgemein“.`)) return;
+      try { await api("iag_v_geraet_loeschen", { p_token: token(), p_id: g.id }); $("#d-geraet").close(); meldung("Gerät gelöscht.", true); wikiLaden(); }
+      catch (e) { fehler(e); }
+    });
+    $("#teil-form").addEventListener("submit", async ev => {
+      if (ev.submitter && ev.submitter.value === "abbrechen") return;
+      ev.preventDefault();
+      try {
+        await api("iag_v_teil_speichern", { p_token: token(), p_id: tBearbeiten, p_daten: {
+          geraet_id: $("#t-geraet").value, bezeichnung: $("#t-bez").value, artikelnummer: $("#t-art").value, haendler: $("#t-haendler").value,
+          link: $("#t-link").value, preis: $("#t-preis").value.replace(/\s|€/g, ""), packung: $("#t-packung").value,
+          bestand: $("#t-bestand").value.trim(), mindestbestand: $("#t-min").value.trim(), zuletzt_bestellt: $("#t-datum").value, notiz: $("#t-notiz").value } });
+        $("#d-teil").close(); meldung("Bestellteil gespeichert.", true); wikiLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#t-loeschen").addEventListener("click", async () => {
+      const t = wiki.teile.find(x => x.id === tBearbeiten);
+      if (!confirm(`Bestellteil „${t.bezeichnung}“ löschen?`)) return;
+      try { await api("iag_v_teil_loeschen", { p_token: token(), p_id: t.id }); $("#d-teil").close(); meldung("Bestellteil gelöscht.", true); wikiLaden(); }
+      catch (e) { fehler(e); }
+    });
+    $("#w-export").addEventListener("click", () => {
+      if (!wiki.teile.length) { meldung("Noch keine Bestellteile.", false); return; }
+      const name = id => (wiki.geraete.find(g => g.id === id) || {}).name || "Allgemein";
+      const zeilen = [["Gerät", "Teil", "Artikelnummer", "Händler", "Link", "Preis (€)", "Packung", "Bestand", "Mindestbestand", "Nachbestellen", "Zuletzt bestellt", "Notiz"]];
+      wiki.teile.slice().sort((a, b) => name(a.geraet_id).localeCompare(name(b.geraet_id))).forEach(t => zeilen.push([name(t.geraet_id), t.bezeichnung, t.artikelnummer, t.haendler, t.link,
+        t.preis != null ? zahlDE(t.preis) : "", t.packung, t.bestand ?? "", t.mindestbestand ?? "", nachbestellen(t) ? "ja" : "", datum(t.zuletzt_bestellt), t.notiz]));
+      csvHerunterladen("Bestellteile_Innovativ_AG_" + heute() + ".csv", zeilen);
+    });
+
+    // ---------- Regeln ----------
+    $("#regeln-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try { await api("iag_v_einstellungen_setzen", { p_token: token(), p_werte: { regeln: $("#r-text").value.trim() } }); einstellungen.regeln = $("#r-text").value.trim(); meldung("Regeln gespeichert.", true); }
+      catch (e) { fehler(e); }
+    });
+
+    // ---------- Konten ----------
+    let konten = [], kBearbeiten = null;
+    async function kontenLaden() {
+      try {
+        konten = await api("iag_v_konten", { p_token: token() });
+        $("#k-tabelle").innerHTML = konten.length ? konten.map(k => {
+          const u = IAG.sichereUrl(k.link);
+          return `<tr><td><strong>${esc(k.dienst)}</strong>${u ? `<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Zur Anmeldung</a>` : ""}</td>
+            <td data-l="Anmeldung mit">${esc(k.login)}</td><td data-l="Hinweis">${esc(k.hinweis)}</td>
+            <td><div class="row"><button class="button ghost small" data-k="bearbeiten" data-id="${esc(k.id)}">Bearbeiten</button><button class="button danger small" data-k="loeschen" data-id="${esc(k.id)}">Löschen</button></div></td></tr>`;
+        }).join("") : '<tr><td colspan="4" class="muted">Noch keine Konten eingetragen.</td></tr>';
+      } catch (e) { fehler(e); }
+    }
+    function kFormLeeren() { kBearbeiten = null; $("#k-form").reset(); $("#k-form-titel").textContent = "Konto eintragen"; $("#k-ok").textContent = "Eintragen"; $("#k-abbrechen").hidden = true; }
+    $("#k-abbrechen").addEventListener("click", kFormLeeren);
+    $("#k-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      try {
+        await api("iag_v_konto_speichern", { p_token: token(), p_id: kBearbeiten, p_daten: { dienst: $("#k-dienst").value, login: $("#k-login").value, link: $("#k-link").value, hinweis: $("#k-hinweis").value } });
+        meldung("Konto gespeichert.", true); kFormLeeren(); kontenLaden();
+      } catch (e) { fehler(e); }
+    });
+    $("#k-tabelle").addEventListener("click", async ev => {
+      const b = ev.target.closest("button[data-k]"); if (!b) return;
+      const k = konten.find(x => x.id === b.dataset.id);
+      if (b.dataset.k === "bearbeiten") {
+        kBearbeiten = k.id; $("#k-dienst").value = k.dienst; $("#k-login").value = k.login; $("#k-link").value = k.link; $("#k-hinweis").value = k.hinweis;
+        $("#k-form-titel").textContent = "Konto bearbeiten"; $("#k-ok").textContent = "Änderung speichern"; $("#k-abbrechen").hidden = false;
+      } else if (confirm(`Konto „${k.dienst}“ aus der Liste entfernen?`)) {
+        try { await api("iag_v_konto_loeschen", { p_token: token(), p_id: k.id }); meldung("Konto entfernt.", true); kontenLaden(); } catch (e) { fehler(e); }
+      }
     });
 
     // ---------- Start ----------

@@ -111,3 +111,27 @@ footer.site-footer img { width: 150px; }
 footer.site-footer a { color: #005e71; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Jahresplan (Balkenübersicht September–Juli) */
+.jahresplan { overflow-x: auto; }
+.jp-zeile { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; min-width: 720px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.jp-kopf { position: sticky; top: 0; border-bottom: 2px solid var(--line); background: #fff; }
+.jp-titel { display: grid; gap: 2px; font-size: .9rem; line-height: 1.25; }
+.jp-titel span { color: var(--muted); font-size: .76rem; }
+.jp-spur { position: relative; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); align-items: center; min-height: 36px; }
+.jp-spur > .jp-zelle, .jp-spur > .jp-monat { grid-row: 1; height: 100%; }
+.jp-zelle { border-left: 1px dashed #e6e9e7; }
+.jp-zelle.jetzt, .jp-monat.jetzt { background: rgb(0 127 153 / 7%); }
+.jp-monat { padding: 4px 0; color: var(--muted); font-size: .76rem; font-weight: 800; text-align: center; text-transform: uppercase; }
+.jp-monat.jetzt { color: #005e71; }
+.jp-balken { grid-row: 1; z-index: 1; margin: 4px 3px; min-height: 28px; padding: 0 10px; overflow: hidden; border: 0; border-radius: 8px; font: inherit; font-size: .78rem; font-weight: 800; text-align: left; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.jp-balken.anstehend { border: 2px dashed var(--orange); background: #fff3e6; color: #6b3606; }
+.jp-balken.angelegt { background: var(--teal); color: #fff; }
+.jp-balken:hover { filter: brightness(.96); }
+.jp-steuerung { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.jp-steuerung strong { min-width: 90px; text-align: center; font-size: 1.1rem; }
+.jp-legende { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: .8rem; }
+.jp-legende span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
+.jp-legende .l-anstehend::before { border: 2px dashed var(--orange); background: #fff3e6; }
+.jp-legende .l-angelegt::before { background: var(--teal); }
+@media (max-width: 640px) { .jp-zeile { grid-template-columns: 120px 1fr; } }
